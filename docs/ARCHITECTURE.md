@@ -30,6 +30,7 @@ Wall visuals and collision share the same axis-aligned footprints. The Camera2D 
 | F | `toggle_flashlight` (cannot turn on with an empty battery) |
 | I | `open_inventory` (real time, no pause) |
 | B | `open_journal` (bestiary, real time, no pause) |
+| M | `open_map` (full bunker map, real time, no pause) |
 | Mouse | Aim the beam |
 
 ## Objective and ending
@@ -41,6 +42,16 @@ The alpha run is won by recovering the cure research and escaping. `scripts/main
 3. **Escape.** `scenes/objectives/exit_lift.tscn` in Maintenance. Needs the cure and keycard. Calling it emits a 600 noise and starts an 8-second countdown; arrival opens the doors with a 420 noise, and stepping into the cabin wins.
 
 Objective noise goes through the same predator hearing as footsteps, so the predator's hearing range caps the effective radius. Both outcomes go through `encounter._end_run()`, which stops survival, locks and freezes the actors, blocks the pause menu, and opens `scripts/ui/end_screen.gd` with the cause and run stats (real play time, in-game time survived, hits taken, items used, bestiary regions confirmed) plus Retry and Main menu. R still restarts.
+
+## Minimap and danger zones
+
+`encounter.gd` adds `scripts/map/map_knowledge.gd` (`MapKnowledge`) and `scripts/map/map_overlay.gd` (`MapOverlay`). The overlay draws a north-up corner minimap and, on M, a full-screen map; neither pauses. Both are `scripts/map/map_view.gd` instances over the same knowledge.
+
+- **Discovery.** Rooms are the bunker floor polygons listed in `room_names`. A room is drawn only after the player has stood in it; undiscovered space stays black.
+- **Links.** Two rooms link when any point along their shared edge is free of solid and glass collision. Links rebuild two physics ticks after any bulkhead changes, so they follow open and closed doors.
+- **Noise echo.** Every noise the predator can hear (footsteps, doors, objective props) is also sent to `add_noise()` and drawn as a ring that expands to the true noise radius and fades over `noise_echo_seconds`. Repeats from the same spot within 0.3 s fold into one ring.
+- **Danger.** Every 0.1 s, a room holding a combat target that the player currently perceives (`CombatController.can_perceive`: line of sight and lit, like targeting) turns red for `detection_memory_seconds` (12). Discovered rooms linked to a red room are red-near (lighter red). All other discovered rooms are yellow: no creature detected, never guaranteed safe.
+- **Markers.** Doors near discovered rooms are drawn green when open and red when closed. The current objective prop gets a gold diamond once its room is discovered. The player is a triangle pointing along the flashlight.
 
 ## Menus and settings
 

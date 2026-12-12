@@ -120,3 +120,14 @@ Both outcomes open a new end screen with the cause, real and in-game time, hits 
 - The full suite (nine checks plus the main-scene run) passed.
 
 The end screen, objective line, and prop visuals have not been checked in a rendered window yet.
+
+## Minimap with noise echo and danger zones
+
+A north-up corner minimap is always on, and M opens a full-screen map without pausing. Rooms appear only after the player enters them. Every noise the predator can hear also draws an expanding ring at its true radius. Discovered rooms are tinted yellow when no creature has been detected there, which is never a guarantee of safety. A room where the player currently sees a creature turns red and holds red for 12 seconds after losing sight; discovered rooms with an open passage to it turn a lighter red. Doors show open or closed, and the current objective gets a marker once its room is discovered.
+
+### Verification
+
+- `tests/test_minimap.gd` passed: six rooms registered, only the shelter known at spawn, rooms unlocking on entry, links following door state, breaker noise echo with its true radius, red, red-near, and yellow-behind-a-closed-door, red fading after the memory window, echoes fading, and M toggling the full map.
+- The full suite (ten checks plus the main-scene run) passed.
+
+Not yet checked in a rendered window: minimap position against the top-right combat HUD, colors, and ring readability.

@@ -279,6 +279,12 @@ func _focus_camera() -> void:
 	_camera.position = _player.to_local(_marker_point)
 
 
+## Whether the player currently perceives a combat target (line of sight and lit). Used by the map's danger zones.
+func can_perceive(node: Node2D) -> bool:
+	var candidate := node as Target
+	return candidate != null and candidate.can_be_targeted() and _can_see(candidate)
+
+
 func _can_see(candidate: Target) -> bool:
 	return candidate.presentation_visible() and _visibility.can_see(candidate.global_position, candidate.reveal_override)
 

@@ -10,8 +10,9 @@ enum Step { RESTORE_POWER, DOWNLOAD_CURE, CALL_LIFT, WAIT_FOR_LIFT, BOARD_LIFT, 
 var step: Step = Step.RESTORE_POWER
 var has_cure: bool = false
 var has_keycard: bool = false
-var _terminal: Node
-var _lift: Node
+var _breaker: Node2D
+var _terminal: Node2D
+var _lift: Node2D
 var _label: Label
 
 
@@ -32,7 +33,8 @@ func _ready() -> void:
 	_label.offset_top = 44.0
 
 
-func configure(breaker: Node, terminal: Node, lift: Node) -> void:
+func configure(breaker: Node2D, terminal: Node2D, lift: Node2D) -> void:
+	_breaker = breaker
 	_terminal = terminal
 	_lift = lift
 	breaker.connect("activated", _on_power_restored)
@@ -56,6 +58,18 @@ func objective_text() -> String:
 		Step.BOARD_LIFT:
 			return "The lift is open. Get in"
 	return "Escaped with the cure"
+
+
+## World position of the prop for the current step, or null when the run is over.
+func objective_position() -> Variant:
+	match step:
+		Step.RESTORE_POWER:
+			return _breaker.global_position
+		Step.DOWNLOAD_CURE:
+			return _terminal.global_position
+		Step.CALL_LIFT, Step.WAIT_FOR_LIFT, Step.BOARD_LIFT:
+			return _lift.global_position
+	return null
 
 
 func _process(_delta: float) -> void:

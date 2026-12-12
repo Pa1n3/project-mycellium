@@ -3,7 +3,11 @@ extends Node2D
 const PauseMenu = preload("res://scripts/ui/pause_menu.gd")
 const ObjectiveTracker = preload("res://scripts/main/objective_tracker.gd")
 const EndScreen = preload("res://scripts/ui/end_screen.gd")
+const MapKnowledge = preload("res://scripts/map/map_knowledge.gd")
+const MapOverlay = preload("res://scripts/map/map_overlay.gd")
 
+var map_knowledge: MapKnowledge
+var map_overlay: MapOverlay
 var objectives: ObjectiveTracker
 var end_screen: EndScreen
 var _pause_menu: PauseMenu
@@ -62,6 +66,7 @@ func _ready() -> void:
 	_player.combat.configure(self)
 	for pickup in get_tree().get_nodes_in_group("item_pickups"):
 		pickup.connect("collect_requested", _on_pickup_requested)
+	_build_map(doors)
 	_player.health.damaged.connect(_on_player_damaged)
 	_player.inventory.item_used.connect(func(_item: Resource) -> void: _items_used += 1)
 	_player.combat.condition.configure(
@@ -99,6 +104,8 @@ func _format_vector(vector: Vector2) -> String:
 
 func _on_bulkhead_changed(origin: Vector2, radius: float) -> void:
 	_specimen.navigation_changed()
+	map_knowledge.mark_links_dirty()
+	map_knowledge.add_noise(origin, radius)
 	_specimen.hear_noise(origin, radius)
 
 
@@ -111,7 +118,23 @@ func _on_pickup_requested(pickup: Area2D) -> void:
 	pickup.set_remaining(leftover)
 
 
+func _build_map(doors: Array[Node]) -> void:
+	map_knowledge = MapKnowledge.new()
+	map_knowledge.name = "MapKnowledge"
+	add_child(map_knowledge)
+	map_knowledge.configure(_bunker, _player, _player.combat.can_perceive)
+	var door_nodes: Array[Node2D] = []
+	for door in doors:
+		door_nodes.append(door as Node2D)
+	map_overlay = MapOverlay.new()
+	map_overlay.name = "MapOverlay"
+	add_child(map_overlay)
+	map_overlay.configure(map_knowledge, _player, door_nodes, objectives.objective_position)
+	_player.connect("noise_emitted", map_knowledge.add_noise)
+
+
 func _on_objective_noise(origin: Vector2, radius: float) -> void:
+	map_knowledge.add_noise(origin, radius)
 	_specimen.hear_noise(origin, radius)
 
 
