@@ -19,7 +19,6 @@ var _failures: int = 0
 var _tick: int = 0
 var _phase: String = "setup"
 var _phase_start: int = 0
-var _detect_all: bool = false
 
 
 func _initialize() -> void:

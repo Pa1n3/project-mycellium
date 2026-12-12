@@ -124,8 +124,8 @@ func _detect() -> void:
 func _rebuild_links() -> void:
 	links.clear()
 	var names: Array = rooms.keys()
-	for name in names:
-		links[name] = []
+	for room_name in names:
+		links[room_name] = []
 	var space := _player.get_world_2d().direct_space_state
 	for i in range(names.size()):
 		for j in range(i + 1, names.size()):

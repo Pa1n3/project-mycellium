@@ -201,8 +201,8 @@ func _end_run(won: bool, cause: String) -> void:
 
 
 func run_stats() -> PackedStringArray:
-	var seconds := (Time.get_ticks_msec() - _run_start_msec) / 1000
-	var minutes := floori(_survival.elapsed_minutes)
+	var seconds: int = floori((Time.get_ticks_msec() - _run_start_msec) / 1000.0)
+	var minutes: int = floori(_survival.elapsed_minutes)
 	var confirmed := 0
 	var regions := 0
 	for row: Dictionary in _player.combat.bestiary.entries():
@@ -210,8 +210,8 @@ func run_stats() -> PackedStringArray:
 			regions += 1
 			confirmed += 1 if region.known else 0
 	return PackedStringArray([
-		"Play time          %d:%02d" % [seconds / 60, seconds % 60],
-		"Survived           %dh %02dm in-game" % [minutes / 60, minutes % 60],
+		"Play time          %d:%02d" % [floori(seconds / 60.0), seconds % 60],
+		"Survived           %dh %02dm in-game" % [floori(minutes / 60.0), minutes % 60],
 		"Hits taken         %d" % _hits_taken,
 		"Items used         %d" % _items_used,
 		"Bestiary regions   %d confirmed%s" % [confirmed, " of %d" % regions if regions > 0 else ""],

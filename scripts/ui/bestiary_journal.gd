@@ -68,8 +68,8 @@ func _rebuild() -> void:
 				Color(0.94, 0.76, 0.51) if region.known else Style.MUTED, 13))
 
 
-func _wrapped(text: String, color: Color, size: int) -> Label:
-	var item := Style.label(text, size, color)
+func _wrapped(text: String, color: Color, font_size: int) -> Label:
+	var item := Style.label(text, font_size, color)
 	item.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item.custom_minimum_size = Vector2(300.0, 0.0)
