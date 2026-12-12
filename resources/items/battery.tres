@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"battery"
+display_name = "Battery"
+description = "Fresh cell for the flashlight. Restores full charge."
+max_stack = 4
+effect = 2
+amount = 100.0
+color = Color(0.93, 0.78, 0.33, 1)

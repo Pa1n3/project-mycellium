@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"medkit"
+display_name = "Medkit"
+description = "Field dressing and coagulant. Restores 50 health."
+max_stack = 3
+effect = 1
+amount = 50.0
+color = Color(0.78, 0.25, 0.22, 1)

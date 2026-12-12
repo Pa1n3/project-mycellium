@@ -24,13 +24,27 @@ Wall visuals and collision share the same axis-aligned footprints. The Camera2D 
 | E | `interact` |
 | Tab | `toggle_lock_mode` (Default ↔ Lock aim mode) |
 | Mouse wheel | `region_next` / `region_previous` while locked |
-| Esc | `ui_cancel`: closes the rest menu or sleep summary, else cancels a combat lock, else opens or closes the pause menu |
+| Esc | `ui_cancel`: closes the rest menu or sleep summary, else cancels a combat lock, else closes the journal or inventory, else opens or closes the pause menu |
+| F | `toggle_flashlight` (cannot turn on with an empty battery) |
+| I | `open_inventory` (real time, no pause) |
+| B | `open_journal` (bestiary, real time, no pause) |
+| Mouse | Aim the beam |
 
 ## Menus and settings
 
 `scripts/ui/main_menu.gd` builds the startup menu. `encounter.gd` adds `scripts/ui/pause_menu.gd` as the first child of the main scene so unhandled Esc reaches it only after the rest menu, sleep summary, and combat lock decline it. The pause menu runs with `PROCESS_MODE_ALWAYS`, pauses the tree, and offers Resume, Settings, Main menu, and Exit game. It also opens when the window loses focus. `scripts/ui/settings_panel.gd` is shared by both menus. The `GameSettings` autoload (`scripts/main/game_settings.gd`) stores master volume, fullscreen, V-Sync, and the starting aim mode in `user://settings.cfg`, applies them on load and on every change, and `CombatController` reads the starting aim mode when the gameplay scene loads.
-| F | `toggle_flashlight` |
-| Mouse | Aim the beam |
+
+## Inventory, battery, and healing
+
+Items are `ItemDefinition` resources (`scripts/inventory/item_definition.gd`) stored in `resources/items/`: `battery.tres` (stack 4, restores 100% charge) and `medkit.tres` (stack 3, restores 50 health). The player's `Inventory` node holds six stack slots and uses the player's `apply_item()` through its `applier` Callable, so an item is consumed only when its effect applied; a medkit at full health or a battery at full charge is kept. `InventoryPanel` (I) shows a Main section for carried gear (flashlight state and charge, pulse emitter recovery) and a Bag grid where clicking a stack uses it. The panel and the bestiary journal never pause the tree.
+
+`FlashlightBattery` drains only the main beam: 100% lasts `full_charge_seconds` (180) of use. At or below 20% the beam dims to 60% energy and flickers; at 0% it switches off and F cannot turn it back on until a battery is used. The radial spill light needs no battery. Combat visibility samples the beam's current energy, so a weak or dead flashlight also weakens target acquisition.
+
+`scenes/interactables/item_pickup.tscn` is an E-interactable on layer 3. The main scene places a battery in the shelter, a medkit in the central corridor, a battery in the east corridor, and a medkit in the research lab. The encounter connects each pickup's `collect_requested` to the inventory and leaves any overflow on the floor. Resting at the cot heals `rest_heal_per_minute` (25 per in-game hour) alongside fatigue recovery, and the sleep summary reports health recovered.
+
+## Bestiary journal
+
+`CombatBestiary` records each observed species with its display name and anatomy regions, and emits `changed` when a species or region is newly recorded. `scripts/ui/bestiary_journal.gd` (B) lists every observed species with its confirmed region count, and shows each region's discovery text once a hit has confirmed it.
 
 ## Specimen 01
 
@@ -38,7 +52,7 @@ Wall visuals and collision share the same axis-aligned footprints. The Camera2D 
 
 `scripts/predators/bunker_navigation.gd` builds an AStarGrid2D from the bunker floor extents, wall collision footprints, and closed bulkhead shapes. Cells are 12 pixels wide with 15 pixels of obstacle clearance. Diagonals require free neighboring cells. Routes rebuild when a bulkhead changes state. The grid start must be physically reachable from the current body position, and a final chase approach is restricted to a short clear segment after a route. An unreachable goal produces a partial path to the reachable side. The specimen has no door interaction. If enclosed with every patrol point outside, it watches the reachable side and can resume its return when the route reopens.
 
-Player sprint steps and bulkhead changes emit a position and audible radius. The encounter relays these events to the predator. Hearing caps the radius by its own range and snaps the origin to a 24-pixel grid, avoiding continuous tracking. Contact makes the specimen emit `struck_player`. The encounter applies the hit to the player's `Health` component (`scripts/player/player_health.gd`): each landed hit removes `hit_fraction` (0.5) of 100 maximum health and grants 1.5 seconds of invulnerability, shown as a blink and in the bottom-left health bar. A surviving hit calls `begin_strike_recovery()`, which holds the specimen still for `strike_recovery_seconds` (1.2) before it resumes pursuit; overlapping contact is rechecked every physics tick, so standing inside the specimen is hit again once invulnerability ends. The hit that empties health calls `confirm_catch()`, and the encounter freezes the actors and reloads the scene on R. Health does not regenerate.
+Player sprint steps and bulkhead changes emit a position and audible radius. The encounter relays these events to the predator. Hearing caps the radius by its own range and snaps the origin to a 24-pixel grid, avoiding continuous tracking. Contact makes the specimen emit `struck_player`. The encounter applies the hit to the player's `Health` component (`scripts/player/player_health.gd`): each landed hit removes `hit_fraction` (0.5) of 100 maximum health and grants 1.5 seconds of invulnerability, shown as a blink and in the bottom-left health bar. A surviving hit calls `begin_strike_recovery()`, which holds the specimen still for `strike_recovery_seconds` (1.2) before it resumes pursuit; overlapping contact is rechecked every physics tick, so standing inside the specimen is hit again once invulnerability ends. The hit that empties health calls `confirm_catch()`, and the encounter freezes the actors and reloads the scene on R. Health returns only through medkits and rest.
 
 Predator exports cover patrol and chase speeds, sight distance and angle, hearing range, investigation and search durations, memory grace, and detection interval. Player exports cover sprint speed, audible radius, and distance between sprint steps. Doors expose their audible radius.
 

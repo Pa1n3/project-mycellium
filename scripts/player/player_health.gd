@@ -32,6 +32,15 @@ func is_invulnerable() -> bool:
 	return _invulnerable_for > 0.0
 
 
+## Restores health. Returns false when dead or already full, so a medkit is not wasted.
+func heal(amount: float) -> bool:
+	if is_dead() or health >= maximum_health - 0.001 or amount <= 0.0:
+		return false
+	health = minf(maximum_health, health + amount)
+	_refresh_hud()
+	return true
+
+
 ## Returns true when the hit landed (not dead and not inside the invulnerability window).
 func take_hit() -> bool:
 	if is_dead() or is_invulnerable():

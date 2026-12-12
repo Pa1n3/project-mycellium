@@ -9,6 +9,8 @@ const MAX_STEPS_PER_TICK := 5
 @export_range(0.0, 100.0, 0.01) var awake_fatigue_per_minute := 0.12
 @export_range(0.0, 100.0, 0.01) var sprint_fatigue_per_minute := 0.52
 @export_range(0.0, 100.0, 0.01) var rest_recovery_per_minute := 0.35
+## Health restored per in-game minute of rest (25 per hour by default).
+@export_range(0.0, 10.0, 0.01) var rest_heal_per_minute: float = 25.0 / 60.0
 
 @export_range(1.0, 15.0, 1.0) var sleep_step_minutes := 5.0
 @export_range(20.0, 500.0, 1.0) var sleep_hearing_distance := 235.0
@@ -28,6 +30,7 @@ var _sleep_ready := false
 var _fade: Tween
 var _rest_start_minutes := 0.0
 var _rest_start_fatigue := 0.0
+var _rest_start_health: float = 0.0
 var _remaining_minutes := 0.0
 var _rest_minutes_per_second := 0.0
 
@@ -77,6 +80,7 @@ func _start_rest(hours: int) -> void:
 	_journal.events.clear()
 	_rest_start_minutes = elapsed_minutes
 	_rest_start_fatigue = fatigue
+	_rest_start_health = _player.health.health
 	_sleep_budget = 0.0
 	_remaining_minutes = float(hours * 60)
 	_sleep_ready = false
@@ -126,6 +130,7 @@ func _tick_sleep(delta: float) -> void:
 		var simulated: float = _specimen.advance_sleep(step, elapsed_minutes)
 		elapsed_minutes += simulated
 		fatigue = maxf(0.0, fatigue - simulated * rest_recovery_per_minute)
+		_player.health.heal(simulated * rest_heal_per_minute)
 		_remaining_minutes = maxf(0.0, _remaining_minutes - simulated)
 		_sleep_budget = maxf(0.0, _sleep_budget - simulated)
 		if _specimen.sleep_interrupted:
@@ -142,8 +147,9 @@ func _finish_rest(message: String) -> void:
 	_specimen.finish_sleep_simulation()
 	var slept := floori(elapsed_minutes - _rest_start_minutes + 0.0001)
 	var recovered := roundi(_rest_start_fatigue - fatigue)
-	_summary_text.text = "%s\nRested: %dh %02dm   Fatigue recovered: %d\n\n%s" % [
-		message, floori(slept / 60.0), slept % 60, recovered, _journal.summary()]
+	var healed := roundi(_player.health.health - _rest_start_health)
+	_summary_text.text = "%s\nRested: %dh %02dm   Fatigue recovered: %d   Health recovered: %d\n\n%s" % [
+		message, floori(slept / 60.0), slept % 60, recovered, healed, _journal.summary()]
 	if message == "Rest interrupted":
 		_player.set_controls_locked(false)
 	_fade_blackout(0.0, _show_summary.bind(message == "Rest complete"))

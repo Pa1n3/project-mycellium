@@ -2,6 +2,9 @@ extends CharacterBody2D
 
 enum MovementMode { WALK, SPRINT, SLOW, CROUCH }
 
+const Item = preload("res://scripts/inventory/item_definition.gd")
+const Inventory = preload("res://scripts/inventory/inventory.gd")
+const InventoryPanel = preload("res://scripts/inventory/inventory_panel.gd")
 const BEAM_HALF_SIZE := 192
 const BEAM_RADIUS := 190.0
 
@@ -41,6 +44,9 @@ var _dash_chain_timer: float = 0.0
 
 @onready var combat = $CombatController
 @onready var health: Node = $Health
+@onready var battery: Node = $FlashlightBattery
+@onready var inventory: Inventory = $Inventory
+@onready var inventory_panel: InventoryPanel = $HUD/InventoryPanel
 @onready var flashlight: PointLight2D = $Flashlight
 @onready var reach: Area2D = $InteractionReach
 @onready var prompt: Label = $HUD/Prompt
@@ -49,6 +55,18 @@ var _dash_chain_timer: float = 0.0
 func _ready() -> void:
 	_aim_screen_position = get_viewport().get_mouse_position()
 	_build_flashlight_texture()
+	inventory.applier = apply_item
+	inventory_panel.configure(inventory, battery, combat, flashlight)
+
+
+## Applies an item's effect. Returns true when it did something, so the inventory consumes it.
+func apply_item(item: Item) -> bool:
+	match item.effect:
+		Item.Effect.HEAL:
+			return health.heal(item.amount)
+		Item.Effect.RECHARGE_FLASHLIGHT:
+			return battery.recharge(item.amount)
+	return false
 
 
 func _build_flashlight_texture() -> void:
@@ -203,7 +221,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_start_crouch_dash()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_flashlight"):
-		flashlight.enabled = not flashlight.enabled
+		if flashlight.enabled or battery.can_power():
+			flashlight.enabled = not flashlight.enabled
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("open_inventory"):
+		inventory_panel.toggle()
+		get_viewport().set_input_as_handled()
+	elif inventory_panel.visible and event.is_action_pressed("ui_cancel"):
+		inventory_panel.toggle()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		var target := _nearest_interactable()

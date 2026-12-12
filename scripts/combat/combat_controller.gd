@@ -7,6 +7,7 @@ const Resolver = preload("res://scripts/combat/combat_resolver.gd")
 const Visibility = preload("res://scripts/combat/combat_visibility.gd")
 const Bestiary = preload("res://scripts/combat/combat_bestiary.gd")
 const HUD = preload("res://scripts/combat/combat_hud.gd")
+const Journal = preload("res://scripts/ui/bestiary_journal.gd")
 const REGION_ACTIONS := [&"region_1", &"region_2", &"region_3", &"region_4"]
 
 ## DEFAULT: click a creature to lock. LOCK: auto-lock the nearest visible creature; aim the mouse toward another to switch.
@@ -44,6 +45,7 @@ var _feedback := ""
 var _feedback_remaining := 0.0
 var _aim_screen_position: Vector2 = Vector2.ZERO
 var _aim_moved: bool = false
+var journal: Journal
 
 @onready var _player: CharacterBody2D = get_parent()
 @onready var _camera: Camera2D = $"../Camera"
@@ -55,6 +57,10 @@ var _aim_moved: bool = false
 func _ready() -> void:
 	_rng.randomize()
 	_hud.region_chosen.connect(select_region)
+	journal = Journal.new()
+	journal.name = "BestiaryJournal"
+	_hud.add_child(journal)
+	journal.configure(bestiary)
 	var settings := get_node_or_null(^"/root/GameSettings")
 	if settings != null and bool(settings.get(&"start_in_lock_mode")):
 		set_targeting_mode.call_deferred(TargetingMode.LOCK)
@@ -127,6 +133,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_lock_mode"):
 		toggle_targeting_mode()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("open_journal"):
+		journal.toggle()
+		get_viewport().set_input_as_handled()
+	elif journal.visible and not has_lock() and event.is_action_pressed("ui_cancel"):
+		journal.toggle()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("combat_click") and event is InputEventMouseButton:
 		if _clicks.size() < 3:
@@ -256,7 +268,7 @@ func _acquire(candidate: Target) -> void:
 	_lost_for = 0.0
 	_marker_point = target.global_position
 	_feedback_remaining = 0.0
-	bestiary.observe(target.species_id)
+	bestiary.observe(target.species_id, target.display_name, target.anatomy.regions)
 	_has_target_ui = true
 	_hud.show_target(target.anatomy.regions)
 	_focus_camera()

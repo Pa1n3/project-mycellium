@@ -92,3 +92,18 @@ All 21 headless Godot checks passed across sight and chase, failure reinforcemen
 Added real-time creature targeting, region selection, pulse attack, stamina-independent movement modes, fear, anatomical effects, a session bestiary, and F3 combat diagnostics. Absence of light prevents initial lock. Walls and doors block attacks, and glass permits sight while stopping the attack. The predator continues moving while targeted.
 
 Passed 45 runtime checks through the live Godot project, including user input and HUD routing, concealment and expiry, range and obstruction, fear and fatigue modifiers, all four regions, defeat and rest, and journal, memory, flashlight, and evidence regressions. A separate live preview showed the locked HUD and a leg hit with its accuracy breakdown.
+
+## Combat Alpha C0.02 — Balancing, health, equipment, and bestiary journal
+
+Measured pursuit combat with `tests/combat_balance_report.gd`, which runs the live accuracy formula against Specimen 01's regions over 4000 straight-line chases per scenario. Standing still always ended in contact, and a single leg hit let a locked, retreating player outpace the specimen. Leg slow dropped from 42% to 25% and from 10 to 4 in-game minutes, so the specimen still closes at about 37 pixels per second when slowed. Solo kills remain possible by design because predators are planned to appear in groups.
+
+Rolls now chain twice before a 2.5-second cooldown. The mouse wheel cycles regions while locked. Tab toggles Lock aim mode, which auto-locks the nearest visible creature and switches targets when the aim moves toward another. The startup scene is now a main menu, Esc opens a pause menu when nothing else uses it, and a `GameSettings` autoload persists volume, fullscreen, V-Sync, and the starting aim mode.
+
+Contact no longer ends the encounter outright. Each hit removes half of the player's 100 health, grants 1.5 seconds of invulnerability, and holds the specimen still for 1.2 seconds; the second hit is the catch. Health returns through medkits and through rest at 25 per in-game hour. The flashlight now runs on a 180-second battery that dims and flickers below 20% and cuts out when empty. A real-time inventory (I) separates carried gear from a six-slot bag, and four pickups are placed in the shelter, corridors, and lab. The bestiary journal (B) lists observed species and confirmed region effects.
+
+### Verification
+
+- `tests/run_all.ps1` runs eight headless checks plus the main-scene run. All passed. They covered roll chaining, wheel cycling, Lock mode acquisition, switching, and cancel, pause and Esc layering, settings persistence, the main-menu flow, half-health hits with invulnerability and specimen recovery, medkit and battery use without waste, battery drain, empty-beam lockout, low-charge dimming, bag overflow, the journal, pickups on open floor, glass and closed-bulkhead strike blocking, a strike through an open bulkhead, and a full two-hour rest healing 50 health.
+- The project was placed under git with a baseline commit. A stale godot_ai updater backup that broke `--import` was moved outside the project.
+
+None of the new menus, HUD elements, or Lock mode camera behavior have been checked in a rendered window yet. The balance report models open ground without walls or aiming error.

@@ -40,6 +40,8 @@ func _ready() -> void:
 	_survival.configure(_player, _specimen, $ShelterEvidence, $Bunker/SecurityDoor)
 	$ShelterBed.rest_requested.connect(_survival.open_menu)
 	_player.combat.configure(self)
+	for pickup in get_tree().get_nodes_in_group("item_pickups"):
+		pickup.connect("collect_requested", _on_pickup_requested)
 	_player.combat.condition.configure(
 		func() -> float: return _survival.fatigue,
 		func() -> float: return _survival.elapsed_minutes,
@@ -76,6 +78,15 @@ func _format_vector(vector: Vector2) -> String:
 func _on_bulkhead_changed(origin: Vector2, radius: float) -> void:
 	_specimen.navigation_changed()
 	_specimen.hear_noise(origin, radius)
+
+
+func _on_pickup_requested(pickup: Area2D) -> void:
+	var leftover: int = _player.inventory.add(pickup.item, pickup.count)
+	if leftover == pickup.count:
+		_player.inventory_panel.show_feedback("Bag full")
+		_player.inventory_panel.show()
+		return
+	pickup.set_remaining(leftover)
 
 
 func _on_specimen_struck() -> void:
