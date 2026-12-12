@@ -1,4 +1,4 @@
-﻿# Next — Playtest C0.02, then multiple predators
+# Next — Playtest C0.02, then multiple predators
 
 Playtest the C0.02 build in a rendered window: menus, pause, health bar and hit blink, inventory and journal layout, battery flicker, Lock mode camera, wheel regions, and roll cooldown. Fix what feels wrong.
 
