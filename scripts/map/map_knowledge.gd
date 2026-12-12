@@ -1,7 +1,7 @@
 extends Node
 ## What the player knows about the bunker layout: discovered rooms, which rooms connect through open passages,
 ## where noise rang out, and how dangerous each discovered room looks.
-## Danger: RED where the player currently detects a creature (held for `detection_memory_seconds` after losing it),
+## Danger: RED where the player currently sees a creature or hears its footsteps (held for `detection_memory_seconds`),
 ## RED_NEAR for rooms that connect freely to a red room, YELLOW for every other discovered room (never certified safe).
 
 signal room_discovered(room_name: StringName)
@@ -24,8 +24,13 @@ var rooms: Dictionary = {}
 var discovered: Dictionary = {}
 ## name -> Array[StringName] of rooms reachable through an open edge.
 var links: Dictionary = {}
-## Active echoes: {"origin": Vector2, "radius": float, "age": float}
+## Active echoes: {"origin": Vector2, "radius": float, "age": float, "creature": bool}
 var echoes: Array[Dictionary] = []
+## Creature footsteps the player heard: {"origin": Vector2, "age": float}
+var footprints: Array[Dictionary] = []
+@export_range(0.5, 30.0, 0.5) var footprint_seconds: float = 5.0
+## Walls and closed doors between the player and a creature step shrink the step's audible radius by this factor.
+@export_range(0.0, 1.0, 0.05) var wall_muffling: float = 0.5
 ## room name -> seconds left at RED.
 var _red: Dictionary = {}
 var _player: Node2D
@@ -76,7 +81,26 @@ func add_noise(origin: Vector2, radius: float) -> void:
 	for echo: Dictionary in echoes:
 		if float(echo.age) < 0.3 and (echo.origin as Vector2).distance_to(origin) < 24.0 and float(echo.radius) >= radius:
 			return
-	echoes.append({"origin": origin, "radius": radius, "age": 0.0})
+	echoes.append({"origin": origin, "radius": radius, "age": 0.0, "creature": false})
+
+
+## A creature footstep. Recorded only when the player is within earshot, which also marks its room red.
+## Returns whether the player heard it.
+func add_creature_step(origin: Vector2, radius: float) -> bool:
+	if not is_instance_valid(_player):
+		return false
+	var audible := radius
+	var query := PhysicsRayQueryParameters2D.create(_player.global_position, origin, 1)
+	if not _player.get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+		audible *= wall_muffling
+	if _player.global_position.distance_to(origin) > audible:
+		return false
+	echoes.append({"origin": origin, "radius": radius * 0.35, "age": 0.0, "creature": true})
+	footprints.append({"origin": origin, "age": 0.0})
+	var room_name := room_at(origin)
+	if not room_name.is_empty():
+		_red[room_name] = detection_memory_seconds
+	return true
 
 
 ## Door state changed; physics needs a tick to apply the blocker's deferred disable.
@@ -99,6 +123,10 @@ func _physics_process(delta: float) -> void:
 		echoes[index].age = float(echoes[index].age) + delta
 		if float(echoes[index].age) >= noise_echo_seconds:
 			echoes.remove_at(index)
+	for index in range(footprints.size() - 1, -1, -1):
+		footprints[index].age = float(footprints[index].age) + delta
+		if float(footprints[index].age) >= footprint_seconds:
+			footprints.remove_at(index)
 	for room_name: StringName in _red.keys():
 		_red[room_name] = float(_red[room_name]) - delta
 		if float(_red[room_name]) <= 0.0:

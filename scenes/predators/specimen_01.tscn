@@ -25,7 +25,7 @@ effect = &"senses"
 magnitude = 0.74
 duration_minutes = 7
 injury = 0
-discovery = "Disrupts vision temporarily."
+discovery = "Dulls its smell and hearing temporarily."
 
 [sub_resource type="Resource" id="forelimbs"]
 script = ExtResource("combat_region")

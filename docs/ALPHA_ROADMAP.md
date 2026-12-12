@@ -81,12 +81,12 @@ Implemented as power (Storage breaker), timed cure download that also issues the
 
 **Scope.**
 - `StateMachine` and `State` base scripts with `enter(msg)`, `exit()`, `update(delta)`, `physics_update(delta)`, `handle_input(event)`, and `transition_requested(next_state, msg)`.
-- Split Specimen 01 into Patrol, Investigate, Chase, Search, ReturnToPatrol, and a new StrikeRecovery state. Shared sight, hearing, memory, and navigation become child component nodes.
-- A `PredatorStats` resource (speeds, sight, hearing, durations, strike recovery) and a `.tres` per species.
+- Split Specimen 01 into Patrol, Investigate, Chase, Search, ReturnToPatrol, and a new StrikeRecovery state. Shared smell, hearing, memory, and navigation become child component nodes.
+- A `PredatorStats` resource (speeds, smell, hearing, durations, strike recovery) and a `.tres` per species.
 - Abstract sleep simulation driven by the same states, so awake and sleep behavior stay identical.
 - `encounter.gd` and `survival.gd` iterate a `predators` group instead of `$Specimen01`: caught and strike signals, the noise relay, sleep simulation, and the F3 debug panel per predator.
 - Three predators on the current map, with patrol routes as exported marker paths.
-- A second behavior profile, for example a slower creature with wide hearing and no sight beyond a short range.
+- A second behavior profile, for example a slower creature with very wide hearing and a weak sense of smell.
 
 **Risks.** This is the largest refactor. The existing awake and sleep checks in the development log need to be rebuilt as headless tests before splitting the script, so regressions show up immediately.
 
@@ -98,14 +98,14 @@ Implemented as power (Storage breaker), timed cure download that also issues the
 
 ### A3 — Hiding and distraction (M)
 
-**Why.** Survival takes priority over combat, but today the only escape tools are bulkheads and breaking line of sight.
+**Why.** Survival takes priority over combat, but today the only escape tools are bulkheads, silence, and distance.
 
 **Scope.**
-- Hiding spots (lockers, vents, under desks). Entering one takes time and makes noise, hides the player from sight, and narrows the view. A predator that saw the player enter checks that spot. Memory makes predators check spots they have seen used before.
+- Hiding spots (lockers, vents, under desks). Entering one takes time and makes noise, masks the player's scent, and narrows the view. A predator that heard the player enter checks that spot. Memory makes predators check spots they have found used before.
 - Throwable noisemakers (an empty can, a bottle): aimed with the mouse, they land, emit a noise event at the impact point, and are consumed. They plug into the existing noise relay and predator investigation.
 - A `Hide` state on the player side and a `CheckHidingSpot` predator state (requires A2).
 
-**Tests.** A predator without sight of the entry walks past the spot; a predator that saw the entry checks it; a thrown item draws an investigating predator to the impact point; memory raises the check rate for a reused spot.
+**Tests.** A predator that did not hear the entry walks past the spot; a predator that heard it checks it; a thrown item draws an investigating predator to the impact point; memory raises the check rate for a reused spot.
 
 ---
 

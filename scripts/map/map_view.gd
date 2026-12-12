@@ -13,6 +13,7 @@ const OUTLINE := Color(0.45, 0.52, 0.52, 0.9)
 const DOOR_OPEN := Color(0.40, 0.85, 0.55)
 const DOOR_CLOSED := Color(0.85, 0.38, 0.30)
 const ECHO := Color(0.75, 0.90, 1.0)
+const CREATURE := Color(1.0, 0.36, 0.22)
 const OBJECTIVE := Color(0.98, 0.86, 0.35)
 
 var knowledge: MapKnowledge
@@ -88,10 +89,13 @@ func _draw() -> void:
 			var c := _to_map(target)
 			var r := 5.0 * line_scale
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), OBJECTIVE)
+	for print_mark: Dictionary in knowledge.footprints:
+		var fade := 1.0 - float(print_mark.age) / knowledge.footprint_seconds
+		draw_circle(_to_map(print_mark.origin), 2.2 * line_scale, Color(CREATURE, 0.9 * fade))
 	for echo: Dictionary in knowledge.echoes:
 		var t := float(echo.age) / knowledge.noise_echo_seconds
 		var radius := float(echo.radius) * map_scale * clampf(t * 1.4, 0.05, 1.0)
-		var color := Color(ECHO, 0.75 * (1.0 - t))
+		var color := Color(CREATURE if echo.get("creature", false) else ECHO, 0.75 * (1.0 - t))
 		draw_arc(_to_map(echo.origin), radius, 0.0, TAU, 40, color, line_scale, true)
 	if is_instance_valid(player):
 		var p := _to_map(player.global_position)

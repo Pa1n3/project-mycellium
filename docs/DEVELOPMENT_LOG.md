@@ -158,3 +158,20 @@ A second predator, Specimen 02, is another instance of the Specimen 01 scene. It
 - The full suite passed.
 
 Not yet checked in a rendered window.
+
+## Blind predators: sound and smell, bleeding, heard creature steps
+
+Predators no longer see. Each one smells the player within 90 pixels when no wall, glass, or closed bulkhead is between them, and hears noise as before. While chasing, every heard noise refreshes its target and keeps the chase going, so moving quietly is how to lose it. A landed hit makes the player bleed for 45 seconds, shown in the HUD with blood drops on the floor. While bleeding, the player can be smelled from 420 pixels of walkable distance, which closed doors still block. A medkit or rest stops the bleeding. Damage to the sensory organs now dulls smell and hearing instead of vision.
+
+Predators now make footsteps while moving: every 0.5 seconds with a 170 radius on patrol, every 0.3 seconds with a 300 radius while charging. When the player is within earshot (halved through walls and closed doors), each step shows on the minimap as an orange-red ring and a fading footprint dot, even in undiscovered space, and marks its room red. Seeing a creature in the flashlight still marks red too.
+
+### Verification
+
+- New `tests/test_blind_senses.gd` passed. It covers:
+  - smell: a silent player 200 pixels away in the open goes unsensed; 70 pixels in the open is smelled; a closed bulkhead or glass blocks smell and an open bulkhead lets it through.
+  - bleeding: a landed hit starts it; a bleeding player is smelled from across the shelter door when it is open, but not when it is closed; healing stops it, and it also ends on its own.
+  - noise keeps a chase alive, refreshing the target and the timer.
+  - creature steps: heard near, not heard far, muffled through a door but still heard at close range; a heard step leaves a footprint and a ring and marks the room red; a walking specimen produces heard steps.
+- The full suite passed. The balance report is unchanged, because it models a chase already under way. The warning scan found nothing.
+
+Not yet checked in a rendered window: footprint and ring readability, the BLEEDING label, and the blood drops.

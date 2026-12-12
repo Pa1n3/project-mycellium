@@ -157,6 +157,8 @@ func _build_map(doors: Array[Node]) -> void:
 	add_child(map_overlay)
 	map_overlay.configure(map_knowledge, _player, door_nodes, objectives.objective_position)
 	_player.connect("noise_emitted", map_knowledge.add_noise)
+	for predator in predators:
+		predator.footstep.connect(func(origin: Vector2, radius: float) -> void: map_knowledge.add_creature_step(origin, radius))
 
 
 func _on_objective_noise(origin: Vector2, radius: float) -> void:

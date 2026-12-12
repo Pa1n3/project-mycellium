@@ -5,6 +5,8 @@ signal caught
 signal struck_player
 signal sleep_activity(kind: String, origin: Vector2, intensity: float, minute: float)
 signal state_changed(state_name: String)
+## One of its own footsteps, for the player's hearing and the map.
+signal footstep(origin: Vector2, radius: float)
 
 enum State { PATROL, INVESTIGATE, CHASE, SEARCH, RETURN_TO_PATROL }
 
@@ -17,16 +19,22 @@ const CONTACT_BLOCKERS := 1 | 16
 const SLEEP_SLICE := 0.5
 const FINAL_APPROACH_DISTANCE := 24.0
 const ROUTE_REFRESH_DISTANCE := 15.0
-const TRACKING_GRACE_SECONDS := 0.35
-const TRACKING_GRACE_DISTANCE := 145.0
 const NOISE_POSITION_GRID := Vector2(24, 24)
 const SEARCH_OFFSETS := [Vector2(48, 0), Vector2(0, 48), Vector2(-48, 0), Vector2(0, -48)]
 
 @export var patrol_speed := 85.0
 @export var chase_speed := 221.0
-@export var vision_distance := 285.0
-@export_range(1.0, 360.0) var vision_angle := 115.0
+## The specimen is blind. It senses the player by smell (here) and by sound (`hear_noise`).
+## Unobstructed distance at which it smells the player. Walls, glass, and closed doors block it.
+@export var smell_radius: float = 90.0
+## Walkable distance (closed doors block it) at which it smells a bleeding player.
+@export var bleed_smell_radius: float = 420.0
 @export var hearing_radius := 340.0
+## Its own footsteps, as noise the player can hear: seconds between steps and noise radius while walking or charging.
+@export_range(0.1, 2.0, 0.05) var step_interval: float = 0.5
+@export_range(0.1, 2.0, 0.05) var chase_step_interval: float = 0.3
+@export var step_noise_radius: float = 170.0
+@export var chase_step_noise_radius: float = 300.0
 @export var investigation_duration := 5.0
 @export var search_duration := 7.0
 @export var target_memory_duration := 2.0
@@ -41,7 +49,8 @@ var state := State.PATROL:
 			state = value
 			state_changed.emit(State.keys()[state])
 var facing := Vector2.LEFT
-var player_visible := false
+## True while the specimen smells the player (exact position known).
+var player_sensed := false
 var has_last_known := false
 var last_known_position := Vector2.ZERO
 var destination := Vector2.ZERO
@@ -75,6 +84,7 @@ var _silhouette_has_sight := false
 var _unshaded_material: CanvasItemMaterial
 var _caught := false
 var _strike_recovery: float = 0.0
+var _until_step: float = 0.0
 var sleep_simulating := false
 var sleep_interrupted := false
 var _logical_position := Vector2.ZERO
@@ -115,15 +125,19 @@ func navigation_changed() -> void:
 
 
 func hear_noise(origin: Vector2, radius: float) -> void:
-	if not is_instance_valid(_player) or _caught or combat_anatomy.is_defeated() or (state == State.CHASE and player_visible):
+	if not is_instance_valid(_player) or _caught or combat_anatomy.is_defeated() or (state == State.CHASE and player_sensed):
 		return
-	var hearing_limit := minf(radius, hearing_radius)
+	var hearing_limit := minf(radius, hearing_radius * _senses_factor())
 	if global_position.distance_to(origin) > hearing_limit:
 		return
 	var approximate := origin.snapped(NOISE_POSITION_GRID)
 	_memory.record("sound", approximate, _memory_minute(), "heard")
-	# Footsteps must not end the pursuit or replace the last sighting.
+	# Blind pursuit: while charging, each sound refreshes the target and keeps the chase alive.
 	if state == State.CHASE:
+		last_known_position = approximate
+		_time_without_sight = 0.0
+		if destination.distance_to(approximate) >= ROUTE_REFRESH_DISTANCE:
+			_set_destination(approximate)
 		return
 	var target := _preferred_destination(approximate, 110.0, "sound")
 	if state == State.SEARCH:
@@ -159,12 +173,13 @@ func _physics_process(delta: float) -> void:
 	_update_behavior_timers(delta)
 
 	_follow_route(delta)
+	_emit_footsteps(delta)
 	_memory.visit(global_position)
 	if _arrived():
 		_update_at_destination(delta)
 
 	if _debug:
-		var detection := "Visible" if player_visible else ("Remembered" if has_last_known else "Unknown")
+		var detection := "Smelled" if player_sensed else ("Remembered" if has_last_known else "Unknown")
 		_debug_label.text = "%s · %s" % [State.keys()[state].capitalize(), detection]
 		queue_redraw()
 
@@ -183,7 +198,7 @@ func _refresh_route_if_needed() -> void:
 
 func _update_behavior_timers(delta: float) -> void:
 	_remaining -= delta
-	if state == State.CHASE and not player_visible:
+	if state == State.CHASE and not player_sensed:
 		_time_without_sight += delta
 		if _time_without_sight >= target_memory_duration:
 			_begin_search()
@@ -196,39 +211,69 @@ func _update_behavior_timers(delta: float) -> void:
 
 
 func _observe_player() -> void:
-	var was_visible := player_visible
+	var was_sensed := player_sensed
 	var offset := _player.global_position - logical_position()
-	var unobstructed := _line_clear(_player.global_position)
-	# Fixed lights can illuminate the specimen even when the player is behind a wall.
-	_silhouette_has_sight = unobstructed
+	# Whether the player could see the specimen's silhouette; it has no bearing on the specimen's own senses.
+	_silhouette_has_sight = _line_clear(_player.global_position)
 	_silhouette.visible = not sleep_simulating and (_reveal_override or _silhouette_has_sight)
-	var sight_range := _effective_vision_distance()
-	var in_cone := facing.dot(offset.normalized()) >= cos(deg_to_rad(vision_angle * 0.5))
-	var recent_track := state == State.CHASE and has_last_known and (was_visible or (
-		_time_without_sight <= TRACKING_GRACE_SECONDS
-		and last_known_position.distance_to(_player.global_position) <= TRACKING_GRACE_DISTANCE))
-	player_visible = unobstructed and offset.length_squared() <= sight_range * sight_range \
-		and (in_cone or recent_track)
-	if not player_visible:
+	player_sensed = _smells_player()
+	if not player_sensed:
 		return
 	last_known_position = _player.global_position
 	var sector := last_known_position.snapped(Memory.LOCATION_SIZE)
-	if not was_visible or sector != _last_sighting_sector:
-		_memory.record("sighting", last_known_position, _memory_minute(), "seen")
+	if not was_sensed or sector != _last_sighting_sector:
+		# Kept as "sighting" in memory: a direct, exact contact with the prey.
+		_memory.record("sighting", last_known_position, _memory_minute(), "smelled")
 		_last_sighting_sector = sector
-	if not was_visible and state in [State.INVESTIGATE, State.SEARCH] and _next >= 2:
+	if not was_sensed and state in [State.INVESTIGATE, State.SEARCH] and _next >= 2:
 		_memory.record("success", logical_position(), _memory_minute(), "reacquired prey")
 	has_last_known = true
 	_time_without_sight = 0.0
 	facing = offset.normalized()
 	if state != State.CHASE or destination.distance_to(last_known_position) >= ROUTE_REFRESH_DISTANCE:
 		state = State.CHASE
-		_decision = "visible prey"
+		_decision = "scent of prey"
 		_set_destination(last_known_position)
 
 
+## Close range through open space, or a long walkable distance while the player bleeds.
+func _smells_player() -> bool:
+	var from := logical_position()
+	var to := _player.global_position
+	var factor := _senses_factor()
+	var distance := from.distance_to(to)
+	if distance <= smell_radius * factor and _line_clear(to, CONTACT_BLOCKERS):
+		return true
+	var health: Node = _player.get_node_or_null("Health")
+	if health == null or not health.is_bleeding() or distance > bleed_smell_radius * factor:
+		return false
+	var path := _navigation.path_between(from, to, Callable())
+	if path.is_empty() or path[-1].distance_to(to) > 30.0:
+		return false
+	var length := from.distance_to(path[0])
+	for i in range(1, path.size()):
+		length += path[i - 1].distance_to(path[i])
+	return length <= bleed_smell_radius * factor
+
+
+## The sensory organs region dulls smell and hearing while impaired.
+func _senses_factor() -> float:
+	return 1.0 - combat_anatomy.impairment(&"senses", _memory_minute())
+
+
+func _emit_footsteps(delta: float) -> void:
+	if velocity.length_squared() < 100.0:
+		return
+	_until_step -= delta
+	if _until_step > 0.0:
+		return
+	var charging := state == State.CHASE
+	_until_step = chase_step_interval if charging else step_interval
+	footstep.emit(global_position, chase_step_noise_radius if charging else step_noise_radius)
+
+
 func can_interrupt_rest() -> bool:
-	return player_visible and not _route.is_empty() \
+	return player_sensed and not _route.is_empty() \
 		and _route[-1].distance_to(_player.global_position) <= ROUTE_REFRESH_DISTANCE + 9.0
 
 
@@ -289,7 +334,7 @@ func _update_at_destination(delta: float) -> void:
 				# A sealed room can temporarily isolate the specimen from its territory.
 				facing = facing.rotated(delta * 1.7)
 		State.CHASE:
-			if not sleep_simulating and player_visible and not _route.is_empty() \
+			if not sleep_simulating and player_sensed and not _route.is_empty() \
 					and global_position.distance_to(last_known_position) <= FINAL_APPROACH_DISTANCE \
 					and _line_clear(last_known_position, CONTACT_BLOCKERS):
 				# Finish within the local clearance of a completed route.
@@ -407,7 +452,7 @@ func _follow_route(delta: float) -> void:
 
 func _move_toward(point: Vector2, speed: float, delta: float) -> void:
 	var offset := point - global_position
-	if not player_visible and offset.length_squared() > 4.0:
+	if not player_sensed and offset.length_squared() > 4.0:
 		facing = offset.normalized()
 	velocity = offset.limit_length(speed * delta) / delta
 	move_and_slide()
@@ -467,7 +512,7 @@ func _advance_logical_route(seconds: float) -> void:
 		_logical_position += motion
 		_memory.visit(_logical_position)
 		distance -= motion.length()
-		if not player_visible and motion.length_squared() > 0.01:
+		if not player_sensed and motion.length_squared() > 0.01:
 			facing = motion.normalized()
 		_record_entrance_activity()
 		if _logical_position.distance_squared_to(target) < 0.0001:
@@ -554,14 +599,10 @@ func _effective_speed() -> float:
 	return normal * (1.0 - combat_anatomy.impairment(&"legs", _memory_minute()))
 
 
-func _effective_vision_distance() -> float:
-	return vision_distance * (1.0 - combat_anatomy.impairment(&"senses", _memory_minute()))
-
-
 func threatens_player() -> bool:
 	if combat_anatomy.is_defeated() or _caught:
 		return false
-	return player_visible or state == State.CHASE or (logical_position().distance_to(_player.global_position) <= 110.0
+	return player_sensed or state == State.CHASE or (logical_position().distance_to(_player.global_position) <= 110.0
 		and _line_clear(_player.global_position, CONTACT_BLOCKERS))
 
 
@@ -571,7 +612,7 @@ func combat_impairments() -> String:
 
 func _on_combat_defeated() -> void:
 	velocity = Vector2.ZERO
-	player_visible = false
+	player_sensed = false
 	hide()
 	set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 
@@ -595,11 +636,8 @@ func set_debug_enabled(enabled: bool) -> void:
 func _draw() -> void:
 	if not _debug:
 		return
-	var half := deg_to_rad(vision_angle * 0.5)
-	var cone := PackedVector2Array([Vector2.ZERO])
-	for i in range(25):
-		cone.append(facing.rotated(lerpf(-half, half, i / 24.0)) * _effective_vision_distance())
-	draw_colored_polygon(cone, Color(1, 0.42, 0.18, 0.13))
+	draw_circle(Vector2.ZERO, smell_radius * _senses_factor(), Color(1, 0.42, 0.18, 0.13))
+	draw_circle(Vector2.ZERO, hearing_radius * _senses_factor(), Color(0.45, 0.9, 1.0, 0.35), false, 1.0)
 	var origin := to_local(logical_position())
 	if sleep_simulating:
 		draw_circle(origin, 6.0, Color(0.45, 0.9, 1.0), false, 2.0)
