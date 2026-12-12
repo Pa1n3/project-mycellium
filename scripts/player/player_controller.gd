@@ -53,6 +53,7 @@ var _dash_chain_timer: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("player")
 	_aim_screen_position = get_viewport().get_mouse_position()
 	_build_flashlight_texture()
 	inventory.applier = apply_item

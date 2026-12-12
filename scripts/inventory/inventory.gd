@@ -3,6 +3,7 @@ extends Node
 ## panel shows it separately as "Main". The owner sets `applier` so using an item stays a call down from the player.
 
 signal changed
+signal item_used(item: Item)
 
 const Item = preload("res://scripts/inventory/item_definition.gd")
 
@@ -58,6 +59,7 @@ func use_slot(index: int) -> bool:
 	var entry := slot(index)
 	if entry.is_empty() or not applier.is_valid() or not bool(applier.call(entry.item)):
 		return false
+	item_used.emit(entry.item)
 	entry.count = int(entry.count) - 1
 	if int(entry.count) <= 0:
 		_slots[index] = {}

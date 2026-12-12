@@ -107,3 +107,16 @@ Contact no longer ends the encounter outright. Each hit removes half of the play
 - The project was placed under git with a baseline commit. A stale godot_ai updater backup that broke `--import` was moved outside the project.
 
 None of the new menus, HUD elements, or Lock mode camera behavior have been checked in a rendered window yet. The balance report models open ground without walls or aiming error.
+
+## Alpha A1 — Objective and ending
+
+The run now has a goal: recover the cure research and escape. A breaker in Storage restores power, the Laboratory terminal copies the cure research over a six-second hold and issues the lift keycard, and the Maintenance lift arrives eight seconds after it is called. Each step is loud and goes through predator hearing, so progress draws Specimen 01. Releasing E, leaving the terminal, or taking a hit pauses the download without losing progress. The current objective shows at the top of the screen and in the pause menu.
+
+Both outcomes open a new end screen with the cause, real and in-game time, hits taken, items used, and bestiary regions confirmed, plus Retry and Main menu. It replaces the old caught overlay. The pause menu is blocked once a run ends.
+
+### Verification
+
+- `tests/test_objectives.gd` passed. It covered props on open floor and reachable from the shelter, terminal and lift gating before their prerequisites, single-use breaker, breaker noise pulling the specimen out of patrol, hold, release, and hit interruption of the download with progress kept, completion granting cure and keycard, the lift countdown, boarding into the win screen with stats, and the blocked pause menu.
+- The full suite (nine checks plus the main-scene run) passed.
+
+The end screen, objective line, and prop visuals have not been checked in a rendered window yet.

@@ -1,0 +1,88 @@
+extends CanvasLayer
+## Alpha objective chain: restore power, download the cure research (which also issues the lift keycard), call the
+## Maintenance lift, survive until it arrives, board it. Props signal up; the tracker gates them by calling down.
+
+signal objective_changed(text: String)
+signal run_won
+
+enum Step { RESTORE_POWER, DOWNLOAD_CURE, CALL_LIFT, WAIT_FOR_LIFT, BOARD_LIFT, DONE }
+
+var step: Step = Step.RESTORE_POWER
+var has_cure: bool = false
+var has_keycard: bool = false
+var _terminal: Node
+var _lift: Node
+var _label: Label
+
+
+func _ready() -> void:
+	layer = 4
+	_label = Label.new()
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.add_theme_font_size_override("font_size", 16)
+	_label.add_theme_color_override("font_color", Color(0.93, 0.88, 0.77))
+	_label.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.08))
+	_label.add_theme_constant_override("outline_size", 5)
+	add_child(_label)
+	_label.anchor_left = 0.5
+	_label.anchor_right = 0.5
+	_label.offset_left = -320.0
+	_label.offset_right = 320.0
+	_label.offset_top = 44.0
+
+
+func configure(breaker: Node, terminal: Node, lift: Node) -> void:
+	_terminal = terminal
+	_lift = lift
+	breaker.connect("activated", _on_power_restored)
+	terminal.connect("download_completed", _on_cure_downloaded)
+	lift.connect("called", _set_step.bind(Step.WAIT_FOR_LIFT))
+	lift.connect("arrived", _set_step.bind(Step.BOARD_LIFT))
+	lift.connect("boarded", _on_boarded)
+	_set_step(Step.RESTORE_POWER)
+
+
+func objective_text() -> String:
+	match step:
+		Step.RESTORE_POWER:
+			return "Restore power at the Storage breaker"
+		Step.DOWNLOAD_CURE:
+			return "Download the cure research at the Laboratory terminal"
+		Step.CALL_LIFT:
+			return "Take the cure to the Maintenance lift and call it"
+		Step.WAIT_FOR_LIFT:
+			return "Survive until the lift arrives (%ds)" % ceili(_lift.arriving_in)
+		Step.BOARD_LIFT:
+			return "The lift is open. Get in"
+	return "Escaped with the cure"
+
+
+func _process(_delta: float) -> void:
+	if step == Step.WAIT_FOR_LIFT:
+		_label.text = "Objective: " + objective_text()
+
+
+func _set_step(next: Step) -> void:
+	step = next
+	_label.text = "Objective: " + objective_text()
+	objective_changed.emit(objective_text())
+
+
+func _on_power_restored() -> void:
+	if step != Step.RESTORE_POWER:
+		return
+	_terminal.set_powered(true)
+	_set_step(Step.DOWNLOAD_CURE)
+
+
+func _on_cure_downloaded() -> void:
+	has_cure = true
+	has_keycard = true
+	_lift.set_unlocked(true)
+	_set_step(Step.CALL_LIFT)
+
+
+func _on_boarded() -> void:
+	_set_step(Step.DONE)
+	run_won.emit()

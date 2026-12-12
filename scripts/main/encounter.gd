@@ -1,8 +1,16 @@
 extends Node2D
 
 const PauseMenu = preload("res://scripts/ui/pause_menu.gd")
+const ObjectiveTracker = preload("res://scripts/main/objective_tracker.gd")
+const EndScreen = preload("res://scripts/ui/end_screen.gd")
 
+var objectives: ObjectiveTracker
+var end_screen: EndScreen
+var _pause_menu: PauseMenu
 var _game_over := false
+var _run_start_msec: int = 0
+var _hits_taken: int = 0
+var _items_used: int = 0
 var _debug_enabled := false
 var _reveal_bunker := false
 var _state_history := PackedStringArray(["PATROL"])
@@ -11,17 +19,29 @@ var _state_history := PackedStringArray(["PATROL"])
 @onready var _player: CharacterBody2D = $Player
 @onready var _specimen = $Specimen01
 @onready var _bunker: Node2D = $Bunker
-@onready var _failure: Control = $EncounterHUD/Failure
 @onready var _survival = $Survival
 @onready var _debug_status: Label = $EncounterHUD/PredatorDebug
 
 
 func _ready() -> void:
 	# First child: unhandled Esc reaches it only after the rest menu, sleep summary and combat lock decline it.
-	var pause_menu := PauseMenu.new()
-	pause_menu.name = "PauseMenu"
-	add_child(pause_menu)
-	move_child(pause_menu, 0)
+	_pause_menu = PauseMenu.new()
+	_pause_menu.name = "PauseMenu"
+	add_child(_pause_menu)
+	move_child(_pause_menu, 0)
+	_run_start_msec = Time.get_ticks_msec()
+	objectives = ObjectiveTracker.new()
+	objectives.name = "ObjectiveTracker"
+	add_child(objectives)
+	var props := $ObjectiveProps
+	objectives.configure(props.get_node("Breaker"), props.get_node("CureTerminal"), props.get_node("ExitLift"))
+	objectives.run_won.connect(_on_run_won)
+	for prop in props.get_children():
+		prop.connect("noise_emitted", _on_objective_noise)
+	_pause_menu.objective_provider = objectives.objective_text
+	end_screen = EndScreen.new()
+	end_screen.name = "EndScreen"
+	add_child(end_screen)
 	var doors: Array[Node] = []
 	for child in _bunker.get_children():
 		if child.has_signal("bulkhead_changed"):
@@ -42,6 +62,8 @@ func _ready() -> void:
 	_player.combat.configure(self)
 	for pickup in get_tree().get_nodes_in_group("item_pickups"):
 		pickup.connect("collect_requested", _on_pickup_requested)
+	_player.health.damaged.connect(_on_player_damaged)
+	_player.inventory.item_used.connect(func(_item: Resource) -> void: _items_used += 1)
 	_player.combat.condition.configure(
 		func() -> float: return _survival.fatigue,
 		func() -> float: return _survival.elapsed_minutes,
@@ -89,6 +111,15 @@ func _on_pickup_requested(pickup: Area2D) -> void:
 	pickup.set_remaining(leftover)
 
 
+func _on_objective_noise(origin: Vector2, radius: float) -> void:
+	_specimen.hear_noise(origin, radius)
+
+
+func _on_player_damaged(_amount: float, _remaining: float) -> void:
+	_hits_taken += 1
+	$ObjectiveProps/CureTerminal.interrupt()
+
+
 func _on_specimen_struck() -> void:
 	if _game_over or not _player.health.take_hit():
 		return
@@ -99,14 +130,41 @@ func _on_specimen_struck() -> void:
 
 
 func _on_caught() -> void:
+	_end_run(false, "Caught by Specimen 01.\nNext step was: %s" % objectives.objective_text())
+
+
+func _on_run_won() -> void:
+	_end_run(true, "You escaped the bunker with the cure research.")
+
+
+func _end_run(won: bool, cause: String) -> void:
 	if _game_over:
 		return
 	_game_over = true
 	_survival.stop_for_encounter()
 	_player.set_controls_locked(true)
-	_failure.show()
+	_pause_menu.blocked = true
 	_player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 	_specimen.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	end_screen.show_result(won, cause, run_stats())
+
+
+func run_stats() -> PackedStringArray:
+	var seconds := (Time.get_ticks_msec() - _run_start_msec) / 1000
+	var minutes := floori(_survival.elapsed_minutes)
+	var confirmed := 0
+	var regions := 0
+	for row: Dictionary in _player.combat.bestiary.entries():
+		for region: Dictionary in row.regions:
+			regions += 1
+			confirmed += 1 if region.known else 0
+	return PackedStringArray([
+		"Play time          %d:%02d" % [seconds / 60, seconds % 60],
+		"Survived           %dh %02dm in-game" % [minutes / 60, minutes % 60],
+		"Hits taken         %d" % _hits_taken,
+		"Items used         %d" % _items_used,
+		"Bestiary regions   %d confirmed%s" % [confirmed, " of %d" % regions if regions > 0 else ""],
+	])
 
 
 func _unhandled_input(event: InputEvent) -> void:

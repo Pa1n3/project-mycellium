@@ -6,8 +6,13 @@ const Style = preload("res://scripts/ui/menu_style.gd")
 const SettingsPanel = preload("res://scripts/ui/settings_panel.gd")
 const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
 
+## Set by the encounter at the end of a run so Esc and focus loss no longer pause over the end screen.
+var blocked: bool = false
+## Callable() -> String for the current objective line; optional.
+var objective_provider: Callable
 var _root: Control
 var _resume: Button
+var _objective: Label
 var _settings: SettingsPanel
 
 
@@ -23,6 +28,10 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var column := Style.centered_column(_root)
 	column.add_child(Style.label("PAUSED", 24))
+	_objective = Style.label("", 14, Style.MUTED)
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective.custom_minimum_size = Vector2(240.0, 0.0)
+	column.add_child(_objective)
 	_resume = Style.button("Resume", resume)
 	column.add_child(_resume)
 	column.add_child(Style.button("Settings", _open_settings))
@@ -39,8 +48,10 @@ func is_open() -> bool:
 
 
 func open() -> void:
-	if is_open():
+	if is_open() or blocked:
 		return
+	_objective.text = ("Objective: " + str(objective_provider.call())) if objective_provider.is_valid() else ""
+	_objective.visible = not _objective.text.is_empty()
 	get_tree().paused = true
 	_root.show()
 	Style.focus.call_deferred(_resume)
@@ -53,7 +64,7 @@ func resume() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	if blocked or not event.is_action_pressed("ui_cancel"):
 		return
 	if _settings.visible:
 		_settings.close()

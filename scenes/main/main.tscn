@@ -10,6 +10,9 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/item_pickup.tscn" id="8"]
 [ext_resource type="Resource" path="res://resources/items/battery.tres" id="9"]
 [ext_resource type="Resource" path="res://resources/items/medkit.tres" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/objectives/breaker.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/objectives/cure_terminal.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/objectives/exit_lift.tscn" id="13"]
 
 [sub_resource type="RectangleShape2D" id="bed_reach"]
 size = Vector2(38, 28)
@@ -67,29 +70,6 @@ theme_override_colors/font_color = Color(0.78, 0.92, 0.95, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.08, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 14
-
-[node name="Failure" type="ColorRect" parent="EncounterHUD" unique_id=694202368]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.06, 0.035, 0.045, 0.86)
-
-[node name="Message" type="Label" parent="EncounterHUD/Failure" unique_id=1158988614]
-layout_mode = 0
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -230.0
-offset_top = -62.0
-offset_right = 230.0
-offset_bottom = 62.0
-theme_override_font_sizes/font_size = 27
-text = "The specimen caught you.
-Press R to restart."
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="ShelterBed" type="Area2D" parent="." unique_id=54189146]
 position = Vector2(100, 157)
@@ -257,3 +237,14 @@ item = ExtResource("9")
 [node name="LabMedkit" parent="Pickups" instance=ExtResource("8")]
 position = Vector2(930, 160)
 item = ExtResource("10")
+
+[node name="ObjectiveProps" type="Node2D" parent="."]
+
+[node name="Breaker" parent="ObjectiveProps" instance=ExtResource("11")]
+position = Vector2(640, 64)
+
+[node name="CureTerminal" parent="ObjectiveProps" instance=ExtResource("12")]
+position = Vector2(1050, 110)
+
+[node name="ExitLift" parent="ObjectiveProps" instance=ExtResource("13")]
+position = Vector2(130, 640)

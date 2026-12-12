@@ -35,7 +35,7 @@ func _physics_process(_delta: float) -> bool:
 		_player = _main.get_node("Player")
 		_specimen = _main.get_node("Specimen01")
 		_health = _player.get_node("Health")
-		_failure = _main.get_node("EncounterHUD/Failure")
+		_failure = _main.get_node("EndScreen").get_child(0)
 		_check(is_equal_approx(_health.health, 100.0), "starts at full health")
 		_specimen.global_position = _player.global_position + Vector2(8, 0)
 		_specimen.reset_physics_interpolation()

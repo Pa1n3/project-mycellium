@@ -57,7 +57,9 @@ Recommended order: A0, A1, A2, A3, A4, then A5, A6, A7. A8 starts any time and g
 
 ---
 
-### A1 — Objective and ending (M)
+### A1 — Objective and ending (M) — done
+
+Implemented as power (Storage breaker), timed cure download that also issues the keycard (Laboratory terminal), and a called exit lift (Maintenance). Win condition: recover the cure and escape. See `ARCHITECTURE.md`, "Objective and ending".
 
 **Why.** Without a goal, survival has no purpose and no other system can be balanced against it.
 
@@ -70,8 +72,6 @@ Recommended order: A0, A1, A2, A3, A4, then A5, A6, A7. A8 starts any time and g
 **Touch points.** New `scripts/main/objective_tracker.gd`; new interactables following the `get_interaction_prompt()` and `interact()` protocol; `encounter.gd` routes win and loss.
 
 **Tests.** Completing steps out of order is rejected; the final step triggers the win screen; dying still shows the loss screen.
-
-**Open questions.** Is the alpha win "escape the bunker", "recover the cure data", or both as separate endings?
 
 ---
 
@@ -190,7 +190,7 @@ Recommended order: A0, A1, A2, A3, A4, then A5, A6, A7. A8 starts any time and g
 
 ## Decisions needed
 
-1. Alpha win condition: escape, cure, or both as separate endings (A1).
+1. ~~Alpha win condition (A1).~~ Decided: recovering the cure and escaping is the single main objective.
 2. Second predator species concept (A2).
 3. Target run length (A5).
 4. Role of infection: main time pressure or a slow secondary threat (A6).

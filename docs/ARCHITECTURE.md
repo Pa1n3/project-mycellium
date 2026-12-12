@@ -10,6 +10,8 @@ Godot 4.7.2 with GDScript. The game uses true orthographic top-down 2D coordinat
 | `scenes/player/player.tscn` | CharacterBody2D with a smoothing Camera2D, proximity sensor, two lights, and HUD. |
 | `scenes/predators/specimen_01.tscn` | CharacterBody2D, contact sensor, placeholder body, and local debug label. |
 | `scenes/interactables/door.tscn` | Reusable bulkhead with a closed-state collider and doorway clearance sensor. |
+| `scenes/interactables/item_pickup.tscn` | E-interactable world pickup for an `ItemDefinition` stack. |
+| `scenes/objectives/*.tscn` | Breaker, cure terminal, and exit lift for the alpha objective chain. |
 
 `scripts/player/player_controller.gd` handles normalized movement, converts viewport mouse coordinates to world-space aim, generates the flashlight texture on startup, and routes E to the nearest eligible Area2D in reach. Interactable areas expose `get_interaction_prompt()` and `interact()`. `scripts/interactables/door.gd` owns the door state and checks body overlap before closing.
 
@@ -29,6 +31,16 @@ Wall visuals and collision share the same axis-aligned footprints. The Camera2D 
 | I | `open_inventory` (real time, no pause) |
 | B | `open_journal` (bestiary, real time, no pause) |
 | Mouse | Aim the beam |
+
+## Objective and ending
+
+The alpha run is won by recovering the cure research and escaping. `scripts/main/objective_tracker.gd` (added by `encounter.gd` as `ObjectiveTracker`) owns the step state and shows the current objective at the top of the screen and in the pause menu. The props under `ObjectiveProps` in `main.tscn` signal up; the tracker gates them by calling down.
+
+1. **Restore power.** `scenes/objectives/breaker.tscn` in Storage. One use, emits a 450 noise.
+2. **Download the cure research.** `scenes/objectives/cure_terminal.tscn` in the Laboratory. Needs power. Holding E for `download_seconds` (6) copies the research; releasing E, moving beyond 72 pixels, or taking a hit pauses it with progress kept. It emits a 380 noise every 2 seconds while downloading. Completion also issues the lift keycard.
+3. **Escape.** `scenes/objectives/exit_lift.tscn` in Maintenance. Needs the cure and keycard. Calling it emits a 600 noise and starts an 8-second countdown; arrival opens the doors with a 420 noise, and stepping into the cabin wins.
+
+Objective noise goes through the same predator hearing as footsteps, so the predator's hearing range caps the effective radius. Both outcomes go through `encounter._end_run()`, which stops survival, locks and freezes the actors, blocks the pause menu, and opens `scripts/ui/end_screen.gd` with the cause and run stats (real play time, in-game time survived, hits taken, items used, bestiary regions confirmed) plus Retry and Main menu. R still restarts.
 
 ## Menus and settings
 
