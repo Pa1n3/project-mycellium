@@ -1,0 +1,94 @@
+# Development log
+
+## Alpha 0.01
+
+Built the first playable 2D isometric bunker. The player can move with normalized WASD input, explore six connected areas, interact with two bulkheads, and aim and toggle a flashlight. Interaction prompts show when a bulkhead is in range and when its doorway must be cleared.
+
+Created the main, bunker, player, and door scenes under `scenes/` and the player and door scripts under `scripts/`. Updated `project.godot` with the startup scene and input bindings. Preserved the original `node_2d.tscn` and the Godot AI plugin configuration.
+
+### Verification
+
+- Launched the project from its configured main scene through the live Godot editor. The game helper connected and returned no startup errors. Captured the rendered isometric bunker and flashlight.
+- Ran 28 headless runtime checks on a temporary copy of the gameplay scenes, scripts, and input settings without the editor add-on. All passed, covering four keyboard directions, normalized diagonals, camera follow, solid walls, both bulkheads, three open room connections, prompt range, safe closing, and flashlight toggling.
+- Sent mouse motion to the live game and verified the flashlight rotated from directly right to directly up.
+
+Placeholder geometry and visuals remain. The flashlight has soft falloff and currently shines across walls. The bunker has no simulation or progression systems yet.
+
+## Alpha 0.01 perspective correction
+
+The original bunker scene baked isometric coordinates into its floors, seams, signs, wall collision, and door placement. WASD already produced axis-aligned velocity. The diagonal layout made straight movement appear skewed relative to the rooms.
+
+Re-authored the bunker in true orthographic top-down 2D coordinates and aligned the door instances and spawn to that grid. Set the following camera to 1.55× zoom with rotation ignored. Preserved the room connections, controllers, flashlight, and input bindings. Isometric projection requires explicit approval.
+
+The main scene launched in the live editor without reported startup errors. All 27 headless checks passed, covering world and screen displacement for each key, normalized diagonals, camera follow, wall and bulkhead collision, door interaction and safe closing, the three unobstructed entrances, and flashlight toggling. In the live game, a capture showed axis-aligned walls and a centered player, and injected mouse motion aimed the beam right and up at the new zoom.
+
+## Alpha 0.02 — Specimen 01
+
+Added one reusable predator with patrol, sight-triggered chase, sound investigation, last-known-position search, and return to patrol. Walls and closed bulkheads block both movement and sight. Players can sprint to escape, break line of sight, and close a clear bulkhead. Capture freezes the encounter and R reloads it.
+
+Added `scenes/predators/specimen_01.tscn`, `scripts/predators/specimen_01.gd`, `scripts/predators/bunker_navigation.gd`, and `scripts/main/encounter.gd`. Updated the main, player, and door scenes, the existing player and door controllers, and the project input mappings. The bunker map and its top-down geometry were preserved.
+
+F3 displays the current state and its recent transitions on the HUD, even when the specimen is off-screen. Local debug drawing shows vision, navigation, destination, last sighting, and detection status.
+
+### Verification
+
+- Ran 25 checks in Godot 4.7.2 headless using the gameplay scene and original input settings without the editor add-on. All passed. They covered patrol, sight and facing, wall occlusion, a fixed audible source, chase routing, closed and open bulkheads, loss of sight and search, return to patrol, capture and restart, movement and flashlight regression, and F3 state history.
+- Launched the main scene in the live editor. Verified mouse aiming there. Live play exposed a restart input-order error, which was fixed by consuming the input before reloading. Capture and restart passed the subsequent runtime suite.
+
+Hearing uses distance without wall attenuation. The navigation grid assumes the bunker remains axis-aligned and uses the existing rectangular wall and bulkhead geometry. The placeholder flashlight has no effect on detection and does not cast wall shadows.
+
+## Alpha 0.02.1 — Darkness and visibility
+
+The previous flashlight used an alpha cone texture without shadow-enabled lights or light occluders. Physics colliders had no effect on rendering.
+
+Added near-black ambience, a dark exterior, configurable flashlight range and angle, and two native shadow-casting player lights. All 14 walls generate occluders from their existing collision polygons. Bulkheads generate an occluder from the blocker and toggle it with the door state. The specimen uses an additive light-only material. Its AI and collision stay active in darkness. F3 information remains opt-in.
+
+Changed the main, bunker, player, bulkhead, and specimen scenes. Added `scripts/world/wall_occlusion.gd` and updated the existing player and bulkhead controllers. The predator controller, navigation code, controls, and top-down layout were preserved.
+
+### Verification
+
+- In a live Godot preview, checked the beam stopping at a solid wall and a closed bulkhead, then reaching through the same bulkhead when opened. Also checked the near-dark scene when the flashlight was off.
+- Compared paired captures with the specimen rendering enabled and disabled. The frames matched exactly behind a wall, behind a closed bulkhead, and outside the local light with the flashlight off. The frames differed when an open doorway, unobstructed flashlight beam, or local spill lit the specimen.
+- Passed 13 headless regression checks for WASD, camera follow, wall and door collision, wall occluder alignment, flashlight toggle, predator patrol, and detection and chase through an open doorway with the flashlight off.
+
+This milestone leaves a faint ambient floor and a small local spill so the player can orient without the flashlight. The specimen is still a placeholder whose visible pixels follow the lighting boundary. Darkness has no mechanical effect on its ability to detect the player.
+
+### Fixed bunker lights
+
+Added a cool security shelter lamp, amber corridor emergency lamp, and teal research lab lamp. All use existing wall and bulkhead occluders. Verified in Godot with the flashlight off that the corridor lamp reveals the specimen through the open storage bulkhead and the closed bulkhead conceals it, even when the corridor is lit.
+
+## Alpha 0.03 — Time, fatigue, and rest
+
+Added a clock and fatigue HUD, the Security Shelter cot, and predator-visit scratch marks. Updated `main.tscn`, `encounter.gd`, `player_controller.gd`, and `specimen_01.gd`. Added `survival.gd`, `shelter_bed.gd`, and `shelter_evidence.gd`.
+
+All 28 headless checks passed. They covered the clock, sprint and critical fatigue, cot interaction and cancellation, all three durations, input lockout, recovery, continuous predator activity, closed-door rest, interruption and capture through an open route, and visit-triggered evidence with scene reset. Movement, camera follow, and flashlight toggling also passed. The live editor showed the cot menu and completed a two-hour rest while the predator moved.
+
+The clock advances faster during rest while predator physics runs at normal speed. Fatigue is informational and does not change movement speed. Evidence is session-local.
+
+## Alpha 0.03.1 — Glass and predator continuity
+
+Glass already transmitted light, but the shared opaque ray hit its wall collider and hid the specimen. Moved glass to a separate collision layer. It still blocks both actors and navigation while allowing sight and light. Contact validation includes glass.
+
+No position jump reproduced in the baseline traces. Patrol, investigation, rest, waking, and reopening the shelter bulkhead used normal collision movement. The visibility gate could hide the specimen while it continued moving, making reappearance look like a jump. Route starts now require a physical sweep from the body, and partial paths cannot trigger a long direct approach. F3 shows position, state, target, last sighting, velocity, and rest status.
+
+Verified with Godot physics traces and live captures. Both actors were blocked by glass, lit glass revealed the specimen, and the same view without illumination hid it. Closed-door rest preserved the actor and a valid position. Reopening permitted pursuit through the doorway without relocating the body. The largest measured patrol/rest step was 1.42 pixels and the largest measured pursuit step was 3.69 pixels at 60 physics ticks per second.
+
+## Alpha 0.03.2 — Abstract rest and sleep journal
+
+Sleep now advances logical predator movement on the existing clearance grid in configurable five-minute batches. Swept segments preserve doors, windows, and walls. The ongoing route, state, and memory carry back to normal physics. Reachable detection interrupts rest. Actual entrance crossings leave scratch marks and can produce journal events. The summary shows elapsed sleep, recovered fatigue, and only perceived sounds.
+
+All 25 headless Godot checks passed. They covered awake continuity, partial travel, safe wake and handoff, open and closed routes, glass, interruption and contact, evidence, hearing and event consolidation, full six-hour rest, dismissal, fatigue, movement, flashlight, and F3 diagnostics. A live Godot run also displayed the two-hour rest summary.
+
+Sleep uses a simplified clock-to-travel scale of one second at existing AI speeds per simulated minute. Hearing uses distance and a single obstruction check, without acoustic propagation.
+
+## Alpha 0.04 — Predator memory and behavioral adaptation
+
+Specimen 01 now learns from sightings, repeated sounds, actual routes, blocked doors, and investigation outcomes. The same decaying memory informs awake and abstract decisions. Doors and glass keep their collision rules. F3 shows the learning diagnostics.
+
+All 21 headless Godot checks passed across sight and chase, failure reinforcement and decay, door reopening, successful known routes, rejection of unexplored alternatives, continuous awake movement, sleep handoff, glass, fatigue, journal, evidence, flashlight occluders, and movement. The live editor also displayed the memory diagnostics. Traversal preferences apply to explored locations and paths. Alternate entrances to the same shelter are not available in this map.
+
+## Combat Alpha C0.01
+
+Added real-time creature targeting, region selection, pulse attack, stamina-independent movement modes, fear, anatomical effects, a session bestiary, and F3 combat diagnostics. Absence of light prevents initial lock. Walls and doors block attacks, and glass permits sight while stopping the attack. The predator continues moving while targeted.
+
+Passed 45 runtime checks through the live Godot project, including user input and HUD routing, concealment and expiry, range and obstruction, fear and fatigue modifiers, all four regions, defeat and rest, and journal, memory, flashlight, and evidence regressions. A separate live preview showed the locked HUD and a leg hit with its accuracy breakdown.

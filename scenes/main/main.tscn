@@ -1,0 +1,238 @@
+[gd_scene format=3 uid="uid://dg6vqewfvcf5r"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/bunker_test.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
+[ext_resource type="Script" uid="uid://q6pvere5vh5c" path="res://scripts/main/encounter.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/predators/specimen_01.tscn" id="4"]
+[ext_resource type="Script" uid="uid://cu1pleng5t6ny" path="res://scripts/main/survival.gd" id="5"]
+[ext_resource type="Script" uid="uid://cdtesh8phscbk" path="res://scripts/interactables/shelter_bed.gd" id="6"]
+[ext_resource type="Script" uid="uid://b8tub0uq6s581" path="res://scripts/world/shelter_evidence.gd" id="7"]
+
+[sub_resource type="RectangleShape2D" id="bed_reach"]
+size = Vector2(38, 28)
+
+[sub_resource type="CircleShape2D" id="entrance_visit"]
+radius = 25.0
+
+[node name="Main" type="Node2D" unique_id=1373470764]
+script = ExtResource("3")
+
+[node name="Exterior" type="CanvasLayer" parent="." unique_id=366997716]
+layer = -1
+
+[node name="Void" type="ColorRect" parent="Exterior" unique_id=2129997810]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.003, 0.004, 0.007, 1)
+
+[node name="Ambient" type="CanvasModulate" parent="." unique_id=924721357]
+color = Color(0.012, 0.016, 0.022, 1)
+
+[node name="Bunker" parent="." unique_id=952109261 instance=ExtResource("1")]
+position = Vector2(58, 21)
+
+[node name="Player" parent="." unique_id=1218373628 instance=ExtResource("2")]
+position = Vector2(196.73, 167.27)
+
+[node name="Specimen01" parent="." unique_id=1424982210 instance=ExtResource("4")]
+position = Vector2(890, 324)
+
+[node name="Patrol" type="Node2D" parent="." unique_id=694947239]
+
+[node name="EastCorridor" type="Marker2D" parent="Patrol" unique_id=920536542]
+position = Vector2(726, 318)
+
+[node name="CentralCorridor" type="Marker2D" parent="Patrol" unique_id=1983039088]
+position = Vector2(426, 330)
+
+[node name="LabEntrance" type="Marker2D" parent="Patrol" unique_id=1960391888]
+position = Vector2(906, 282)
+
+[node name="ResearchLab" type="Marker2D" parent="Patrol" unique_id=1649867964]
+position = Vector2(930, 138)
+
+[node name="EncounterHUD" type="CanvasLayer" parent="." unique_id=1016550109]
+layer = 5
+
+[node name="PredatorDebug" type="Label" parent="EncounterHUD" unique_id=933038095]
+visible = false
+offset_left = 24.0
+offset_top = 51.0
+theme_override_colors/font_color = Color(0.78, 0.92, 0.95, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 14
+
+[node name="Failure" type="ColorRect" parent="EncounterHUD" unique_id=694202368]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.06, 0.035, 0.045, 0.86)
+
+[node name="Message" type="Label" parent="EncounterHUD/Failure" unique_id=1158988614]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -230.0
+offset_top = -62.0
+offset_right = 230.0
+offset_bottom = 62.0
+theme_override_font_sizes/font_size = 27
+text = "The specimen caught you.
+Press R to restart."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShelterBed" type="Area2D" parent="." unique_id=54189146]
+position = Vector2(100, 157)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("6")
+
+[node name="Reach" type="CollisionShape2D" parent="ShelterBed" unique_id=1798622238]
+shape = SubResource("bed_reach")
+
+[node name="Cot" type="Polygon2D" parent="ShelterBed" unique_id=1102939067]
+color = Color(0.26, 0.34, 0.33, 1)
+polygon = PackedVector2Array(-26, -15, 26, -15, 26, 15, -26, 15)
+
+[node name="Pillow" type="Polygon2D" parent="ShelterBed" unique_id=560849158]
+color = Color(0.55, 0.59, 0.55, 1)
+polygon = PackedVector2Array(-22, -11, -8, -11, -8, 11, -22, 11)
+
+[node name="ShelterEvidence" type="Area2D" parent="." unique_id=2023185676]
+position = Vector2(180, 274)
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+script = ExtResource("7")
+
+[node name="Visit" type="CollisionShape2D" parent="ShelterEvidence" unique_id=2006997932]
+shape = SubResource("entrance_visit")
+
+[node name="Marks" type="Line2D" parent="ShelterEvidence" unique_id=1001949461]
+visible = false
+points = PackedVector2Array(-9, -4, -3, 3)
+width = 2.5
+default_color = Color(0.48, 0.34, 0.26, 1)
+
+[node name="SecondScratch" type="Line2D" parent="ShelterEvidence/Marks" unique_id=2066883687]
+points = PackedVector2Array(-2, -5, 5, 3)
+width = 2.5
+default_color = Color(0.48, 0.34, 0.26, 1)
+
+[node name="ThirdScratch" type="Line2D" parent="ShelterEvidence/Marks" unique_id=935507838]
+points = PackedVector2Array(5, -4, 11, 2)
+width = 2.5
+default_color = Color(0.48, 0.34, 0.26, 1)
+
+[node name="Survival" type="CanvasLayer" parent="." unique_id=1768287354]
+process_physics_priority = 10
+layer = 4
+script = ExtResource("5")
+
+[node name="Status" type="Label" parent="Survival" unique_id=627249385]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -325.0
+offset_top = 18.0
+offset_right = -24.0
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 2
+
+[node name="Notice" type="Label" parent="Survival" unique_id=564842714]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = 32.0
+offset_right = 150.0
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.06, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="RestMenu" type="PanelContainer" parent="Survival" unique_id=650786678]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -108.0
+offset_top = -82.0
+offset_right = 108.0
+offset_bottom = 82.0
+
+[node name="Options" type="VBoxContainer" parent="Survival/RestMenu" unique_id=1520239972]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Survival/RestMenu/Options" unique_id=406823375]
+layout_mode = 2
+text = "Shelter cot"
+horizontal_alignment = 1
+
+[node name="Rest2" type="Button" parent="Survival/RestMenu/Options" unique_id=544521733]
+layout_mode = 2
+text = "Rest 2 hours"
+
+[node name="Rest4" type="Button" parent="Survival/RestMenu/Options" unique_id=1224734272]
+layout_mode = 2
+text = "Rest 4 hours"
+
+[node name="Rest6" type="Button" parent="Survival/RestMenu/Options" unique_id=1065186496]
+layout_mode = 2
+text = "Rest 6 hours"
+
+[node name="Cancel" type="Button" parent="Survival/RestMenu/Options" unique_id=1870831287]
+layout_mode = 2
+text = "Cancel"
+
+[node name="SleepBlackout" type="CanvasLayer" parent="Survival" unique_id=991617700]
+layer = 10
+visible = false
+
+[node name="Black" type="ColorRect" parent="Survival/SleepBlackout" unique_id=1343944888]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="SleepSummary" type="PanelContainer" parent="Survival" unique_id=1072045032]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -215.0
+offset_top = -82.0
+offset_right = 215.0
+offset_bottom = 82.0
+
+[node name="Content" type="VBoxContainer" parent="Survival/SleepSummary" unique_id=1728142029]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Report" type="Label" parent="Survival/SleepSummary/Content" unique_id=1786904500]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Dismiss" type="Button" parent="Survival/SleepSummary/Content" unique_id=1539649087]
+layout_mode = 2
+text = "Dismiss"
+
+[connection signal="body_entered" from="ShelterEvidence" to="ShelterEvidence" method="_on_predator_entered"]

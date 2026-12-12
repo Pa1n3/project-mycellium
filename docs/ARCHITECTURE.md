@@ -1,0 +1,81 @@
+# Architecture
+
+Godot 4.7.2 with GDScript. The game uses true orthographic top-down 2D coordinates. World X runs right and world Y runs down, matching the unrotated screen axes. Isometric projection requires explicit approval.
+
+| Scene | Responsibility |
+| --- | --- |
+| `scenes/ui/main_menu.tscn` | Startup scene. Start, Settings, and Exit. |
+| `scenes/main/main.tscn` | Gameplay scene, loaded from the main menu. Composes the bunker, player, specimen, patrol markers, ambient lighting, and encounter HUD. |
+| `scenes/world/bunker_test.tscn` | Six hand-authored areas with axis-aligned floor and wall polygons, static wall collision, and instances of two bulkheads. |
+| `scenes/player/player.tscn` | CharacterBody2D with a smoothing Camera2D, proximity sensor, two lights, and HUD. |
+| `scenes/predators/specimen_01.tscn` | CharacterBody2D, contact sensor, placeholder body, and local debug label. |
+| `scenes/interactables/door.tscn` | Reusable bulkhead with a closed-state collider and doorway clearance sensor. |
+
+`scripts/player/player_controller.gd` handles normalized movement, converts viewport mouse coordinates to world-space aim, generates the flashlight texture on startup, and routes E to the nearest eligible Area2D in reach. Interactable areas expose `get_interaction_prompt()` and `interact()`. `scripts/interactables/door.gd` owns the door state and checks body overlap before closing.
+
+Wall visuals and collision share the same axis-aligned footprints. The Camera2D ignores rotation and follows the player with position smoothing at 1.55× zoom. Movement uses normalized world X/Y input independently of the camera. Physics layer 1 is solid geometry, layer 2 is the player, and layer 3 is interactable areas, and layer 4 is the predator. Door clearance monitors both bodies. Layer 5 is solid glass and is included in both movement masks and the navigation grid. The player carries two PointLight2D nodes for directional and close-range visibility.
+
+| Input | Actions |
+| --- | --- |
+| W, A, S, D | `move_up`, `move_left`, `move_down`, `move_right` |
+| Shift | `sprint` |
+| F3 | `predator_debug` |
+| R | `restart_encounter` after contact |
+| E | `interact` |
+| Tab | `toggle_lock_mode` (Default ↔ Lock aim mode) |
+| Mouse wheel | `region_next` / `region_previous` while locked |
+| Esc | `ui_cancel`: closes the rest menu or sleep summary, else cancels a combat lock, else opens or closes the pause menu |
+
+## Menus and settings
+
+`scripts/ui/main_menu.gd` builds the startup menu. `encounter.gd` adds `scripts/ui/pause_menu.gd` as the first child of the main scene so unhandled Esc reaches it only after the rest menu, sleep summary, and combat lock decline it. The pause menu runs with `PROCESS_MODE_ALWAYS`, pauses the tree, and offers Resume, Settings, Main menu, and Exit game. It also opens when the window loses focus. `scripts/ui/settings_panel.gd` is shared by both menus. The `GameSettings` autoload (`scripts/main/game_settings.gd`) stores master volume, fullscreen, V-Sync, and the starting aim mode in `user://settings.cfg`, applies them on load and on every change, and `CombatController` reads the starting aim mode when the gameplay scene loads.
+| F | `toggle_flashlight` |
+| Mouse | Aim the beam |
+
+## Specimen 01
+
+`scripts/predators/specimen_01.gd` owns PATROL, INVESTIGATE, CHASE, SEARCH, and RETURN_TO_PATROL. It samples a forward vision cone and casts a ray against solid wall and bulkhead colliders. Only confirmed sight updates the last known player position. Brief loss of sight preserves the chase target, then the specimen searches around the reachable endpoint and returns to patrol on timeout.
+
+`scripts/predators/bunker_navigation.gd` builds an AStarGrid2D from the bunker floor extents, wall collision footprints, and closed bulkhead shapes. Cells are 12 pixels wide with 15 pixels of obstacle clearance. Diagonals require free neighboring cells. Routes rebuild when a bulkhead changes state. The grid start must be physically reachable from the current body position, and a final chase approach is restricted to a short clear segment after a route. An unreachable goal produces a partial path to the reachable side. The specimen has no door interaction. If enclosed with every patrol point outside, it watches the reachable side and can resume its return when the route reopens.
+
+Player sprint steps and bulkhead changes emit a position and audible radius. The encounter relays these events to the predator. Hearing caps the radius by its own range and snaps the origin to a 24-pixel grid, avoiding continuous tracking. Contact makes the specimen emit `struck_player`. The encounter applies the hit to the player's `Health` component (`scripts/player/player_health.gd`): each landed hit removes `hit_fraction` (0.5) of 100 maximum health and grants 1.5 seconds of invulnerability, shown as a blink and in the bottom-left health bar. A surviving hit calls `begin_strike_recovery()`, which holds the specimen still for `strike_recovery_seconds` (1.2) before it resumes pursuit; overlapping contact is rechecked every physics tick, so standing inside the specimen is hit again once invulnerability ends. The hit that empties health calls `confirm_catch()`, and the encounter freezes the actors and reloads the scene on R. Health does not regenerate.
+
+Predator exports cover patrol and chase speeds, sight distance and angle, hearing range, investigation and search durations, memory grace, and detection interval. Player exports cover sprint speed, audible radius, and distance between sprint steps. Doors expose their audible radius.
+
+F3 toggles an on-screen history of the last five states and local world overlays for sight cone, destination, path, last sighting, and detection status. Both views default to hidden.
+
+## Lighting and visibility
+
+The main canvas uses near-black CanvasModulate ambience. A separate background canvas supplies the dark exterior color. The player character uses a dim unshaded material for readability. The flashlight builds a soft cone texture once on startup. Its exported range is 355 world pixels and its full cone angle is 40 degrees by default. F toggles the flashlight while the short radial light stays active.
+
+Both lights use native Godot 2D shadows. `wall_occlusion.gd` builds a LightOccluder2D from each enabled, shadow-casting wall collider at startup. The shelter and storage panes live on a separate static body, outside wall occluder generation. They allow light and sight in both directions. Light-only shading still determines whether the specimen is drawn. Each bulkhead builds its occluder from the blocker rectangle. The same successful interaction that updates the blocker, panel, and navigation signal enables or disables the door's occluder.
+
+The specimen's body and markings use an additive, light-only CanvasItemMaterial. Only illumination reaching those pixels contributes color, and the additive blend preserves the background when the contribution is zero. Any compatible shadowed light can reveal the specimen. This changes visual rendering only. Perception, navigation, noise, collision, and F3 debugging still operate independently.
+
+The bunker has three always-on, shadow-casting point lights under `Bunker/FixedLights`, with a shared radial falloff texture. The specimen also requires a clear line from the player before drawing its light-only silhouette. It reuses the opaque-geometry ray at the perception update interval. Contact checks also include glass. The specimen's own cone and range still govern its detection of the player.
+
+## Time, fatigue, and rest
+
+`Survival` in the main scene owns elapsed in-game minutes and fatigue. The default clock rate is one in-game minute per real second. The player reports actual sprint movement for the higher fatigue rate. Fatigue caps at 100 and appears with its current condition in the HUD.
+
+The shelter cot offers 2, 4, or 6 hours. During rest, `survival.gd` advances adjustable five-minute batches over a short real-time window. `specimen_01.gd` advances its existing goals, timers, and waypoint progress on the same AStar collision graph. The body stays still during abstract simulation. Each logical segment is swept against physical geometry, and the final logical position transfers back to the body on waking. Confirmed sight with a reachable route interrupts rest. Contact resumes its normal encounter behavior.
+
+The shelter entrance Area2D records awake visits, and logical entrance crossings can reveal the same persistent scratch marks during sleep. `sleep_journal.gd` records timestamped events with approximate locations. Distance and an opaque-geometry ray attenuate sounds before the summary shows up to three consolidated observations. F3 shows mode, physical and logical position, route, and recent events. Scene restart clears marks, clock, and fatigue.
+
+## Predator memory
+
+`predator_memory.gd` holds up to 48 timestamped records for sightings, sounds, blocked doors, successful approaches, and investigation outcomes. Repeated observations reinforce strength after per-type cooldowns. Strength decays using in-game time in both simulation modes. Door failures and successes have twice the configurable half-life of ordinary observations.
+
+`specimen_01.gd` scores local investigation and patrol alternatives using activity, successful approaches, and door failures. Learned alternatives must have a currently reachable path through previously visited cells. Small seeded variation breaks close scores. Blocker memory requires encountering the door at an actual route endpoint, and repeated failures shorten the investigation. Reopening a door reduces its historical penalty. Current sight still takes priority for chase.
+
+The same memory and route decisions run during awake physics and abstract sleep. F3 lists recent strengths, blocked-door counts, the strongest observed location, and the current route preference. Journal entries remain based on perceived activity.
+
+## Combat Alpha C0.01
+
+The player owns a CombatController, CharacterCondition, and CombatHUD. LMB locks a visible creature on the first click and attempts a shot on subsequent world clicks. Keys 1–4 and HUD buttons select regions, and the mouse wheel cycles them while locked (`region_next` wheel down, `region_previous` wheel up, wrapping at both ends). RMB or Escape cancels lock. Tab toggles the aim mode, shown under the fear readout. Default mode keeps click-to-lock. Lock mode automatically locks the nearest visible creature inside acquisition range, re-acquires after a lock is lost, and switches to another visible creature when mouse movement points the aim within `lock_switch_cone_degrees` (35°) of it and at least `lock_switch_margin_degrees` (12°) closer than the current target. RMB or Escape in Lock mode cancels and returns to Default mode. Ctrl performs a 120-pixel crouch jump in the held movement direction or backward from aim when stationary. The crouch pose ends with the dash or on impact, and normal movement resumes. Two dashes can chain back to back; a third is blocked until 2.5 seconds pass after the last dash (`crouch_dash_chain_limit`, `crouch_dash_cooldown_seconds`), and a single dash followed by the same pause also resets the chain. Alt holds slow walk, and Shift sprints when other modes permit. Target lock caps movement, disables sprint, and centers the camera on the target's last visible position. Releasing the lock restores player follow. Each movement mode emits its own footstep radius.
+
+CombatTarget advertises a creature's anatomy and lifetime. CombatRegion resources define names, difficulty, effects, duration, injury, and discovery text. CombatAnatomy owns health and effect deadlines in world minutes. Specimen 01 reads them in awake and abstract movement and perception. Forelimb impairment is stored for later combat behavior. Torso injury persists across sleep and defeat stops the specimen in both modes.
+
+CombatVisibility checks target presentation, opaque geometry, and the light level at the target center. The attack ray also blocks on glass. CombatResolver validates range, visibility, obstruction, and recovery before rolling. Accuracy is base plus proficiency minus fear, authoritative fatigue, region difficulty, movement, and distance penalties, then clamped by CombatProfile. Default shot recovery is 0.35 seconds before the fear modifier. Fear rises with nearby danger or pursuit and settles when safe.
+
+The session bestiary starts unknown. Visual lock records observation, and a successful hit confirms only that region's effect. CombatHUD displays the current selection, discovered information, recovery, and feedback. F3 adds accuracy factors and active impairments. Sleep cancels lock, and the game clock still advances injury timers.
