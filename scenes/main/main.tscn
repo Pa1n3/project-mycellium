@@ -40,7 +40,7 @@ color = Color(0.012, 0.016, 0.022, 1)
 position = Vector2(58, 21)
 
 [node name="Player" parent="." unique_id=1218373628 instance=ExtResource("2")]
-position = Vector2(196.73, 167.27)
+position = Vector2(328, 1290)
 
 [node name="Specimen01" parent="." unique_id=1424982210 instance=ExtResource("4")]
 position = Vector2(890, 324)
@@ -58,6 +58,23 @@ position = Vector2(906, 282)
 
 [node name="ResearchLab" type="Marker2D" parent="Patrol" unique_id=1649867964]
 position = Vector2(930, 138)
+
+[node name="Specimen02" parent="." instance=ExtResource("4")]
+position = Vector2(958, 777)
+
+[node name="PatrolLower" type="Node2D" parent="."]
+
+[node name="ServiceEast" type="Marker2D" parent="PatrolLower"]
+position = Vector2(958, 777)
+
+[node name="QuarantineBay" type="Marker2D" parent="PatrolLower"]
+position = Vector2(940, 990)
+
+[node name="ServiceWest" type="Marker2D" parent="PatrolLower"]
+position = Vector2(208, 777)
+
+[node name="EntranceHall" type="Marker2D" parent="PatrolLower"]
+position = Vector2(328, 960)
 
 [node name="EncounterHUD" type="CanvasLayer" parent="." unique_id=1016550109]
 layer = 5
@@ -238,7 +255,7 @@ item = ExtResource("9")
 position = Vector2(930, 160)
 item = ExtResource("10")
 
-[node name="ArchiveBattery" parent="Pickups" instance=ExtResource("8")]
+[node name="EntranceBattery" parent="Pickups" instance=ExtResource("8")]
 position = Vector2(150, 1050)
 item = ExtResource("9")
 

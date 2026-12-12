@@ -477,59 +477,59 @@ modulate = Color(0.73, 0.82, 0.82, 0.85)
 theme_override_font_sizes/font_size = 16
 text = "SERVICE CORRIDOR"
 
-[node name="Archive" type="Polygon2D" parent="."]
+[node name="Entrance" type="Polygon2D" parent="."]
 color = Color(0.30, 0.29, 0.33, 1)
 polygon = PackedVector2Array(0, 840, 540, 840, 540, 1104, 0, 1104)
 
-[node name="SeamX60" type="Polygon2D" parent="Archive"]
+[node name="SeamX60" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(60, 840, 61.4, 840, 61.4, 1104, 60, 1104)
 
-[node name="SeamX120" type="Polygon2D" parent="Archive"]
+[node name="SeamX120" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(120, 840, 121.4, 840, 121.4, 1104, 120, 1104)
 
-[node name="SeamX180" type="Polygon2D" parent="Archive"]
+[node name="SeamX180" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(180, 840, 181.4, 840, 181.4, 1104, 180, 1104)
 
-[node name="SeamX240" type="Polygon2D" parent="Archive"]
+[node name="SeamX240" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(240, 840, 241.4, 840, 241.4, 1104, 240, 1104)
 
-[node name="SeamX300" type="Polygon2D" parent="Archive"]
+[node name="SeamX300" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(300, 840, 301.4, 840, 301.4, 1104, 300, 1104)
 
-[node name="SeamX360" type="Polygon2D" parent="Archive"]
+[node name="SeamX360" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(360, 840, 361.4, 840, 361.4, 1104, 360, 1104)
 
-[node name="SeamX420" type="Polygon2D" parent="Archive"]
+[node name="SeamX420" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(420, 840, 421.4, 840, 421.4, 1104, 420, 1104)
 
-[node name="SeamX480" type="Polygon2D" parent="Archive"]
+[node name="SeamX480" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(480, 840, 481.4, 840, 481.4, 1104, 480, 1104)
 
-[node name="SeamY900" type="Polygon2D" parent="Archive"]
+[node name="SeamY900" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(0, 900, 540, 900, 540, 901.4, 0, 901.4)
 
-[node name="SeamY960" type="Polygon2D" parent="Archive"]
+[node name="SeamY960" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(0, 960, 540, 960, 540, 961.4, 0, 961.4)
 
-[node name="SeamY1020" type="Polygon2D" parent="Archive"]
+[node name="SeamY1020" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(0, 1020, 540, 1020, 540, 1021.4, 0, 1021.4)
 
-[node name="SeamY1080" type="Polygon2D" parent="Archive"]
+[node name="SeamY1080" type="Polygon2D" parent="Entrance"]
 color = Color(0.12, 0.15, 0.17, 0.35)
 polygon = PackedVector2Array(0, 1080, 540, 1080, 540, 1081.4, 0, 1081.4)
 
-[node name="Sign" type="Label" parent="Archive"]
+[node name="Sign" type="Label" parent="Entrance"]
 offset_left = 170.0
 offset_top = 960.0
 offset_right = 370.0
@@ -539,7 +539,7 @@ vertical_alignment = 1
 mouse_filter = 2
 modulate = Color(0.73, 0.82, 0.82, 0.85)
 theme_override_font_sizes/font_size = 16
-text = "RECORDS ARCHIVE"
+text = "ENTRANCE"
 
 [node name="Quarantine" type="Polygon2D" parent="."]
 color = Color(0.28, 0.33, 0.27, 1)
@@ -612,6 +612,26 @@ polygon = PackedVector2Array(884, 1010, 918, 1010, 918, 1028, 884, 1028)
 [node name="Growth6" type="Polygon2D" parent="."]
 color = Color(0.39, 0.49, 0.31, 0.61)
 polygon = PackedVector2Array(912, 1024, 931, 1024, 931, 1036, 912, 1036)
+
+[node name="Outside" type="Polygon2D" parent="."]
+color = Color(0.17, 0.18, 0.15, 1)
+polygon = PackedVector2Array(0, 1104, 540, 1104, 540, 1344, 0, 1344)
+
+[node name="Path" type="Polygon2D" parent="Outside"]
+color = Color(0.24, 0.24, 0.21, 1)
+polygon = PackedVector2Array(232, 1104, 308, 1104, 308, 1330, 232, 1330)
+
+[node name="Sign" type="Label" parent="Outside"]
+offset_left = 330.0
+offset_top = 1140.0
+offset_right = 520.0
+offset_bottom = 1164.0
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+modulate = Color(0.73, 0.82, 0.82, 0.85)
+theme_override_font_sizes/font_size = 16
+text = "BUNKER ENTRANCE"
 
 [node name="Growth0" type="Polygon2D" parent="."]
 color = Color(0.39, 0.49, 0.31, 0.61)
@@ -728,11 +748,46 @@ color = Color(0.42, 0.49, 0.51, 1)
 polygon = PackedVector2Array(852, 401, 1066, 401, 1066, 415, 852, 415)
 
 [node name="Collision1" type="CollisionPolygon2D" parent="Walls"]
-polygon = PackedVector2Array(0, 1090, 1080, 1090, 1080, 1104, 0, 1104)
+polygon = PackedVector2Array(547, 1090, 1080, 1090, 1080, 1104, 547, 1104)
 
 [node name="Foot1" type="Polygon2D" parent="Walls"]
 color = Color(0.42, 0.49, 0.51, 1)
-polygon = PackedVector2Array(0, 1090, 1080, 1090, 1080, 1104, 0, 1104)
+polygon = PackedVector2Array(547, 1090, 1080, 1090, 1080, 1104, 547, 1104)
+
+[node name="Collision20" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(14, 1097, 228, 1097, 228, 1111, 14, 1111)
+
+[node name="Foot20" type="Polygon2D" parent="Walls"]
+color = Color(0.42, 0.49, 0.51, 1)
+polygon = PackedVector2Array(14, 1097, 228, 1097, 228, 1111, 14, 1111)
+
+[node name="Collision21" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(312, 1097, 547, 1097, 547, 1111, 312, 1111)
+
+[node name="Foot21" type="Polygon2D" parent="Walls"]
+color = Color(0.42, 0.49, 0.51, 1)
+polygon = PackedVector2Array(312, 1097, 547, 1097, 547, 1111, 312, 1111)
+
+[node name="Collision22" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(0, 1090, 14, 1090, 14, 1344, 0, 1344)
+
+[node name="Foot22" type="Polygon2D" parent="Walls"]
+color = Color(0.30, 0.27, 0.22, 1)
+polygon = PackedVector2Array(0, 1090, 14, 1090, 14, 1344, 0, 1344)
+
+[node name="Collision23" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(526, 1111, 540, 1111, 540, 1344, 526, 1344)
+
+[node name="Foot23" type="Polygon2D" parent="Walls"]
+color = Color(0.30, 0.27, 0.22, 1)
+polygon = PackedVector2Array(526, 1111, 540, 1111, 540, 1344, 526, 1344)
+
+[node name="Collision24" type="CollisionPolygon2D" parent="Walls"]
+polygon = PackedVector2Array(14, 1330, 526, 1330, 526, 1344, 14, 1344)
+
+[node name="Foot24" type="Polygon2D" parent="Walls"]
+color = Color(0.30, 0.27, 0.22, 1)
+polygon = PackedVector2Array(14, 1330, 526, 1330, 526, 1344, 14, 1344)
 
 [node name="Collision14" type="CollisionPolygon2D" parent="Walls"]
 polygon = PackedVector2Array(14, 665, 396, 665, 396, 679, 14, 679)
@@ -770,11 +825,11 @@ color = Color(0.42, 0.49, 0.51, 1)
 polygon = PackedVector2Array(852, 833, 1066, 833, 1066, 847, 852, 847)
 
 [node name="Collision19" type="CollisionPolygon2D" parent="Walls"]
-polygon = PackedVector2Array(533, 847, 547, 847, 547, 1090, 533, 1090)
+polygon = PackedVector2Array(533, 847, 547, 847, 547, 1097, 533, 1097)
 
 [node name="Foot19" type="Polygon2D" parent="Walls"]
 color = Color(0.42, 0.49, 0.51, 1)
-polygon = PackedVector2Array(533, 847, 547, 847, 547, 1090, 533, 1090)
+polygon = PackedVector2Array(533, 847, 547, 847, 547, 1097, 533, 1097)
 
 [node name="ShelterWindowWall" type="CollisionPolygon2D" parent="Walls"]
 polygon = PackedVector2Array(312, 233, 498, 233, 498, 247, 312, 247)
@@ -825,6 +880,10 @@ door_name = "Storage bulkhead"
 [node name="MaintenanceHatch" parent="." instance=ExtResource("1")]
 position = Vector2(438, 672)
 door_name = "Maintenance hatch"
+
+[node name="EntranceDoor" parent="." instance=ExtResource("1")]
+position = Vector2(270, 1104)
+door_name = "Bunker entrance"
 
 [node name="FixedLights" type="Node2D" parent="."]
 
@@ -886,6 +945,21 @@ texture_scale = 0.8
 [node name="Fixture" type="Polygon2D" parent="FixedLights/ServiceEmergencyLamp"]
 material = SubResource("fixture_emitter")
 color = Color(0.79, 0.36, 0.14, 1)
+polygon = PackedVector2Array(-7, -2, 7, -2, 7, 2, -7, 2)
+
+[node name="YardFloodlight" type="PointLight2D" parent="FixedLights"]
+position = Vector2(420, 1250)
+color = Color(0.62, 0.72, 0.95, 1)
+energy = 0.55
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 0.6
+texture = SubResource("fixture_glow")
+texture_scale = 0.9
+
+[node name="Fixture" type="Polygon2D" parent="FixedLights/YardFloodlight"]
+material = SubResource("fixture_emitter")
+color = Color(0.45, 0.55, 0.75, 1)
 polygon = PackedVector2Array(-7, -2, 7, -2, 7, 2, -7, 2)
 
 [node name="WindowPanes" type="StaticBody2D" parent="Walls"]

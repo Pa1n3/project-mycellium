@@ -144,3 +144,17 @@ Navigation, light occlusion, and the minimap read the room polygons and wall col
 - `tests/test_c002_regressions.gd` now expects six pickups. The full suite passed.
 
 Not yet checked in a rendered window.
+
+## Outside start, Entrance, and Specimen 02
+
+The records archive is now the Entrance. The run starts in a fenced yard outside the bunker, lit by a dim floodlight. The player enters through a new bunker entrance bulkhead into the Entrance, then crosses the service corridor and opens the Maintenance hatch to reach the upper level. The minimap now has ten areas, including Outside.
+
+A second predator, Specimen 02, is another instance of the Specimen 01 scene. It patrols the service corridor, Quarantine, and the Entrance. The encounter now drives a list of predators: noise relay, strikes and catches, fear threat, reveal toggle, and the end-of-run freeze cover all of them. Only Specimen 01 runs the abstract sleep simulation; the others hold still while the player rests. The caught message no longer names a specific specimen.
+
+### Verification
+
+- New `tests/test_second_predator.gd` passed. It checks the outside spawn, that the entrance starts closed, and that the encounter drives two predators. Specimen 02 patrols at least four map cells over 40 seconds, never rises above the closed hatch, and stays undisturbed while the player is outside. It hears player noise, and its hit takes half health and starts strike recovery. Its second hit ends the run with it frozen.
+- The minimap and objective tests were updated for the outside spawn: shelter, storage, lab, lift, and both lower pickups are reachable from the yard with the doors open. Outside and Entrance link only when the bunker door is open. Both tests hold Specimen 02 away.
+- The full suite passed.
+
+Not yet checked in a rendered window.

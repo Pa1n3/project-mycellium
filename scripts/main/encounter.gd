@@ -21,6 +21,11 @@ var _state_history := PackedStringArray(["PATROL"])
 
 @onready var _ambient: CanvasModulate = $Ambient
 @onready var _player: CharacterBody2D = $Player
+## Predator node name -> its patrol marker parent. Specimen 01 is the primary one (debug panel, sleep simulation).
+const PREDATOR_PATROLS := {"Specimen01": "Patrol", "Specimen02": "PatrolLower"}
+
+var predators: Array[CharacterBody2D] = []
+
 @onready var _specimen = $Specimen01
 @onready var _bunker: Node2D = $Bunker
 @onready var _survival = $Survival
@@ -51,14 +56,19 @@ func _ready() -> void:
 		if child.has_signal("bulkhead_changed"):
 			doors.append(child)
 			child.connect("bulkhead_changed", _on_bulkhead_changed)
-	var patrol: Array[Vector2] = []
-	for marker in $Patrol.get_children():
-		patrol.append(marker.global_position)
-	_specimen.configure(_player, _bunker, _bunker.get_node("Walls"), doors, patrol,
-		func() -> float: return _survival.elapsed_minutes)
-	_player.connect("noise_emitted", _specimen.hear_noise)
-	_specimen.caught.connect(_on_caught)
-	_specimen.struck_player.connect(_on_specimen_struck)
+	for predator_name: String in PREDATOR_PATROLS:
+		var predator := get_node_or_null(predator_name) as CharacterBody2D
+		if predator == null:
+			continue
+		var patrol: Array[Vector2] = []
+		for marker in get_node(PREDATOR_PATROLS[predator_name]).get_children():
+			patrol.append(marker.global_position)
+		predator.configure(_player, _bunker, _bunker.get_node("Walls"), doors, patrol,
+			func() -> float: return _survival.elapsed_minutes)
+		_player.connect("noise_emitted", predator.hear_noise)
+		predator.caught.connect(_on_caught)
+		predator.struck_player.connect(_on_specimen_struck.bind(predator))
+		predators.append(predator)
 	_specimen.state_changed.connect(_on_predator_state_changed)
 	_update_debug_status()
 	_survival.configure(_player, _specimen, $ShelterEvidence, $Bunker/SecurityDoor)
@@ -72,7 +82,22 @@ func _ready() -> void:
 	_player.combat.condition.configure(
 		func() -> float: return _survival.fatigue,
 		func() -> float: return _survival.elapsed_minutes,
-		_survival.is_resting, _specimen.threatens_player)
+		_survival.is_resting, _any_predator_threatens)
+
+
+func _any_predator_threatens() -> bool:
+	for predator in predators:
+		if predator.threatens_player():
+			return true
+	return false
+
+
+## Only Specimen 01 has an abstract sleep simulation; the others hold still while the player rests.
+func _physics_process(_delta: float) -> void:
+	var resting: bool = _survival.is_resting()
+	for predator in predators:
+		if predator != _specimen and not _game_over:
+			predator.process_mode = Node.PROCESS_MODE_DISABLED if resting else Node.PROCESS_MODE_INHERIT
 
 
 func _on_predator_state_changed(state_name: String) -> void:
@@ -103,10 +128,11 @@ func _format_vector(vector: Vector2) -> String:
 
 
 func _on_bulkhead_changed(origin: Vector2, radius: float) -> void:
-	_specimen.navigation_changed()
 	map_knowledge.mark_links_dirty()
 	map_knowledge.add_noise(origin, radius)
-	_specimen.hear_noise(origin, radius)
+	for predator in predators:
+		predator.navigation_changed()
+		predator.hear_noise(origin, radius)
 
 
 func _on_pickup_requested(pickup: Area2D) -> void:
@@ -135,7 +161,8 @@ func _build_map(doors: Array[Node]) -> void:
 
 func _on_objective_noise(origin: Vector2, radius: float) -> void:
 	map_knowledge.add_noise(origin, radius)
-	_specimen.hear_noise(origin, radius)
+	for predator in predators:
+		predator.hear_noise(origin, radius)
 
 
 func _on_player_damaged(_amount: float, _remaining: float) -> void:
@@ -143,17 +170,17 @@ func _on_player_damaged(_amount: float, _remaining: float) -> void:
 	$ObjectiveProps/CureTerminal.interrupt()
 
 
-func _on_specimen_struck() -> void:
+func _on_specimen_struck(predator: CharacterBody2D) -> void:
 	if _game_over or not _player.health.take_hit():
 		return
 	if _player.health.is_dead():
-		_specimen.confirm_catch()
+		predator.confirm_catch()
 	else:
-		_specimen.begin_strike_recovery()
+		predator.begin_strike_recovery()
 
 
 func _on_caught() -> void:
-	_end_run(false, "Caught by Specimen 01.\nNext step was: %s" % objectives.objective_text())
+	_end_run(false, "Caught by a specimen.\nNext step was: %s" % objectives.objective_text())
 
 
 func _on_run_won() -> void:
@@ -168,7 +195,8 @@ func _end_run(won: bool, cause: String) -> void:
 	_player.set_controls_locked(true)
 	_pause_menu.blocked = true
 	_player.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
-	_specimen.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	for predator in predators:
+		predator.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 	end_screen.show_result(won, cause, run_stats())
 
 
@@ -197,7 +225,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("reveal_bunker"):
 		_reveal_bunker = not _reveal_bunker
 		_ambient.visible = not _reveal_bunker
-		_specimen.set_reveal_override(_reveal_bunker)
+		for predator in predators:
+			predator.set_reveal_override(_reveal_bunker)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("predator_debug"):
 		_debug_enabled = not _debug_enabled

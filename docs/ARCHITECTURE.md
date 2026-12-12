@@ -33,6 +33,12 @@ Wall visuals and collision share the same axis-aligned footprints. The Camera2D 
 | M | `open_map` (full bunker map, real time, no pause) |
 | Mouse | Aim the beam |
 
+## Layout and predators
+
+The player spawns in the fenced yard outside the bunker (`Outside` in `bunker_test.tscn`). The closed `EntranceDoor` leads into the Entrance, which opens onto the service corridor along with Quarantine. The closed `MaintenanceHatch` connects the service corridor up to Maintenance (the lift room), and from there the Central Corridor reaches the upper rooms.
+
+`encounter.gd` drives every predator listed in `PREDATOR_PATROLS` (node name to patrol marker parent): `Specimen01` uses `Patrol` upstairs, and `Specimen02` (another `specimen_01.tscn` instance) uses `PatrolLower`. All predators hear the player, doors, and objective noise, strike through the same health rules, count toward fear, and freeze when the run ends. Specimen 01 alone feeds the debug panel and the abstract sleep simulation. The other predators have their processing disabled while the player rests. Predators cannot open bulkheads, so Specimen 02 stays downstairs until the hatch is opened.
+
 ## Objective and ending
 
 The alpha run is won by recovering the cure research and escaping. `scripts/main/objective_tracker.gd` (added by `encounter.gd` as `ObjectiveTracker`) owns the step state and shows the current objective at the top of the screen and in the pause menu. The props under `ObjectiveProps` in `main.tscn` signal up; the tracker gates them by calling down.

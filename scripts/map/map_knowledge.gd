@@ -14,7 +14,7 @@ const EDGE_SAMPLE_STEP := 6.0
 ## Floor polygons under the bunker root that count as rooms.
 @export var room_names: PackedStringArray = PackedStringArray(
 	["SecurityShelter", "Storage", "Laboratory", "Corridor", "Maintenance", "Ventilation",
-	"LowerCorridor", "Archive", "Quarantine"])
+	"LowerCorridor", "Entrance", "Quarantine", "Outside"])
 @export_range(0.5, 60.0, 0.5) var detection_memory_seconds: float = 12.0
 @export_range(0.05, 1.0, 0.05) var detection_interval: float = 0.1
 @export_range(0.1, 5.0, 0.05) var noise_echo_seconds: float = 1.1

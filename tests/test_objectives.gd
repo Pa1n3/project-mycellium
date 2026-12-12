@@ -10,6 +10,7 @@ const FROZEN_SPOT := Vector2(1000, 640)
 var _main: Node
 var _player: CharacterBody2D
 var _specimen: CharacterBody2D
+var _specimen2: CharacterBody2D
 var _tracker: Node
 var _breaker: Node2D
 var _terminal: Node2D
@@ -49,6 +50,9 @@ func _elapsed() -> int:
 
 func _physics_process(_delta: float) -> bool:
 	_tick += 1
+	if _specimen2 != null:
+		_place(_specimen2, Vector2(1010, 1060))
+		_specimen2.begin_strike_recovery()
 	if _freeze:
 		_place(_specimen, FROZEN_SPOT)
 		_specimen.begin_strike_recovery()
@@ -113,6 +117,7 @@ func _physics_process(_delta: float) -> bool:
 func _setup() -> void:
 	_player = _main.get_node("Player")
 	_specimen = _main.get_node("Specimen01")
+	_specimen2 = _main.get_node("Specimen02")
 	_tracker = _main.get_node("ObjectiveTracker")
 	_breaker = _main.get_node("ObjectiveProps/Breaker")
 	_terminal = _main.get_node("ObjectiveProps/CureTerminal")
@@ -124,7 +129,8 @@ func _setup() -> void:
 		query.collision_mask = SOLID
 		_check(space.intersect_point(query).is_empty(), "%s is on open floor at %s" % [prop.name, prop.global_position])
 	_check(_tracker.step == _tracker.Step.RESTORE_POWER, "run starts at RESTORE_POWER")
-	for door in [_main.get_node("Bunker/SecurityDoor"), _main.get_node("Bunker/StorageDoor")]:
+	for door in [_main.get_node("Bunker/SecurityDoor"), _main.get_node("Bunker/StorageDoor"),
+			_main.get_node("Bunker/MaintenanceHatch"), _main.get_node("Bunker/EntranceDoor")]:
 		if not door.is_open:
 			door.interact()
 	_start("reachability")
@@ -136,7 +142,7 @@ func _check_reachability() -> void:
 	for prop: Node2D in [_breaker, _terminal, _lift]:
 		var path: PackedVector2Array = _specimen._navigation.path_between(spawn, prop.global_position, Callable())
 		_check(not path.is_empty() and path[path.size() - 1].distance_to(prop.global_position) < 30.0,
-			"%s reachable from the shelter with doors open" % prop.name)
+			"%s reachable from the outside spawn with doors open" % prop.name)
 
 
 func _gating_and_power() -> void:
