@@ -131,3 +131,16 @@ A north-up corner minimap is always on, and M opens a full-screen map without pa
 - The full suite (ten checks plus the main-scene run) passed.
 
 Not yet checked in a rendered window: minimap position against the top-right combat HUD, colors, and ring readability.
+
+## Lower level: service corridor, archive, quarantine
+
+The bunker now extends below Maintenance, the lift room. A new Maintenance hatch (a bulkhead, closed at start) leads down into a full-width service corridor with an orange emergency lamp. Open doorways off that corridor lead into two rooms the size of Maintenance: the records archive (battery pickup) and quarantine (medkit pickup, fungal growth). Ventilation has no way down. The old outer bottom wall is now the divider between the upper rooms and the service corridor. The Maintenance and Ventilation divider was extended to close the gap this would have opened.
+
+Navigation, light occlusion, and the minimap read the room polygons and wall colliders directly, so they cover the new area without code changes. The minimap room list gained the three rooms. Specimen 01's patrol is unchanged, because it cannot open bulkheads and a patrol point behind the closed hatch would stall it.
+
+### Verification
+
+- `tests/test_minimap.gd` passed with nine rooms. New link checks: the hatch separates and then joins Maintenance and the service corridor; the corridor opens into both rooms; ventilation, archive, and quarantine stay walled off from one another. Both new pickups are reachable on the navigation grid from the shelter with the doors open.
+- `tests/test_c002_regressions.gd` now expects six pickups. The full suite passed.
+
+Not yet checked in a rendered window.

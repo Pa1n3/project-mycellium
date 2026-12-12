@@ -238,6 +238,14 @@ item = ExtResource("9")
 position = Vector2(930, 160)
 item = ExtResource("10")
 
+[node name="ArchiveBattery" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(150, 1050)
+item = ExtResource("9")
+
+[node name="QuarantineMedkit" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(1000, 1050)
+item = ExtResource("10")
+
 [node name="ObjectiveProps" type="Node2D" parent="."]
 
 [node name="Breaker" parent="ObjectiveProps" instance=ExtResource("11")]

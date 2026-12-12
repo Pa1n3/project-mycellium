@@ -18,7 +18,7 @@ One complete, winnable run through the bunker. The player starts in the Security
 
 | Area | State |
 | --- | --- |
-| Map | `bunker_test.tscn`: six rooms, two bulkheads, two glass panes, three fixed lights |
+| Map | `bunker_test.tscn`: nine rooms (six upper, plus a service corridor, records archive, and quarantine below Maintenance), three bulkheads, two glass panes, four fixed lights |
 | Predators | One `Specimen01`. Five states in one script (`specimen_01.gd`), shared by awake physics and abstract sleep. Decaying memory of sightings, sounds, doors, and routes |
 | Encounter | `encounter.gd` and `survival.gd` reference the single specimen directly (caught signal, noise relay, sleep simulation, debug panel) |
 | Player | Health (two hits), fatigue (no effect yet), fear, flashlight battery, roll with cooldown, slow walk, sprint |

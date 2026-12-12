@@ -123,7 +123,7 @@ func _setup() -> void:
 	_survival = _main.get_node("Survival")
 	var space := _player.get_world_2d().direct_space_state
 	var pickups := get_nodes_in_group("item_pickups")
-	_check(pickups.size() == 4, "4 pickups placed (got %d)" % pickups.size())
+	_check(pickups.size() == 6, "6 pickups placed (got %d)" % pickups.size())
 	for pickup: Area2D in pickups:
 		var query := PhysicsPointQueryParameters2D.new()
 		query.position = pickup.global_position

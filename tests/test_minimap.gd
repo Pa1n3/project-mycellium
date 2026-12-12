@@ -12,6 +12,7 @@ var _specimen: CharacterBody2D
 var _map: Node
 var _security: Node
 var _storage_door: Node
+var _hatch: Node
 var _failures: int = 0
 var _tick: int = 0
 var _phase: String = "setup"
@@ -56,17 +57,30 @@ func _physics_process(_delta: float) -> bool:
 		"start":
 			if _elapsed() == 4:
 				_check(_map.is_discovered(&"SecurityShelter"), "shelter discovered at spawn")
-				for room in [&"Storage", &"Laboratory", &"Corridor", &"Maintenance", &"Ventilation"]:
+				for room in [&"Storage", &"Laboratory", &"Corridor", &"Maintenance", &"Ventilation",
+						&"LowerCorridor", &"Archive", &"Quarantine"]:
 					_check(not _map.is_discovered(room), "%s hidden at start" % room)
 				_check(_map.danger(&"Storage") == Danger.UNKNOWN, "undiscovered room has no danger")
 				_check(not (_map.links[&"SecurityShelter"] as Array).has(&"Corridor"), "closed door separates shelter and corridor")
+				_check(not (_map.links[&"Maintenance"] as Array).has(&"LowerCorridor"), "closed hatch separates maintenance and lower corridor")
+				_check(not (_map.links[&"Maintenance"] as Array).has(&"Ventilation"), "maintenance and ventilation stay walled off")
+				_check(not (_map.links[&"Ventilation"] as Array).has(&"LowerCorridor"), "ventilation has no way down")
+				_check((_map.links[&"LowerCorridor"] as Array).has(&"Archive"), "lower corridor opens into the archive")
+				_check((_map.links[&"LowerCorridor"] as Array).has(&"Quarantine"), "lower corridor opens into quarantine")
+				_check(not (_map.links[&"Archive"] as Array).has(&"Quarantine"), "archive and quarantine are walled off")
 				_security.interact()
 				_storage_door.interact()
+				_hatch.interact()
 				_start("doors")
 		"doors":
 			if _elapsed() == 6:
 				_check((_map.links[&"SecurityShelter"] as Array).has(&"Corridor"), "open door links shelter and corridor")
 				_check((_map.links[&"Storage"] as Array).has(&"Corridor"), "open door links storage and corridor")
+				_check((_map.links[&"Maintenance"] as Array).has(&"LowerCorridor"), "open hatch links maintenance and lower corridor")
+				_specimen._navigation.rebuild(_specimen._bunker, _specimen._walls, _specimen._doors)
+				for target: Vector2 in [Vector2(150, 1050), Vector2(1000, 1050)]:
+					var path: PackedVector2Array = _specimen._navigation.path_between(_player.global_position, target, Callable())
+					_check(not path.is_empty() and path[-1].distance_to(target) < 30.0, "%s reachable from the shelter" % target)
 				print("links: ", _map.links)
 				_place(_player, Vector2(330, 330))
 				_start("walk")
@@ -120,8 +134,9 @@ func _setup() -> void:
 	_map = _main.get_node("MapKnowledge")
 	_security = _main.get_node("Bunker/SecurityDoor")
 	_storage_door = _main.get_node("Bunker/StorageDoor")
+	_hatch = _main.get_node("Bunker/MaintenanceHatch")
 	_place(_specimen, Vector2(1000, 640))
-	_check(_map.rooms.size() == 6, "six rooms registered (got %d)" % _map.rooms.size())
+	_check(_map.rooms.size() == 9, "nine rooms registered (got %d)" % _map.rooms.size())
 	_start("start")
 
 
