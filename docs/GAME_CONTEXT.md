@@ -5,8 +5,9 @@ Project Mycelium is an orthographic top-down 2D survival horror game set in an a
 ## Established direction
 
 - Temporary shelters can buy time. No location guarantees permanent safety.
-- Predators are blind. They hunt by sound and smell: they smell the player at close range, or from far away while the player bleeds, and investigate what they hear. They remember recent contacts and investigate local disturbances.
-- Predators cannot open, unlock, or destroy doors. Players can use bulkheads, silence, and distance to escape.
+- The Specimens are blind. They hunt by sound and smell: they smell the player at close range, or from far away while the player bleeds, and investigate what they hear. They remember recent contacts and investigate local disturbances. They also sense a carried light (its heat), within 10 tiles with a clear line, once the light aura exists (Milestone 2).
+- Other hosts can see. The Lunger sees within 7 tiles with a clear line and hears loud noises. The Shade (planned) lives in darkness.
+- Predators cannot open, unlock, or destroy bulkheads. A Lunger's dash can smash a plank barricade (two dashes), never a bulkhead. Players can use bulkheads, silence, and distance to escape.
 - Biological adaptation and evolution are future features.
 - Four playable survivors share the same simulated world and pursue independent objectives. Cooperation and alliances can emerge over time.
 - The cure can be recovered or recreated through knowledge gathered around the facility.

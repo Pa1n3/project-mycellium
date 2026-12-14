@@ -4,6 +4,8 @@ signal bulkhead_changed(origin: Vector2, noise_radius: float)
 
 @export var door_name: String = "Bulkhead"
 @export var noise_radius := 300.0
+## Welded shut: cannot be opened by anyone, and nothing breaks it (a Lunger dash just stuns itself on it).
+@export var welded: bool = false
 
 var is_open: bool = false
 
@@ -22,6 +24,8 @@ func _ready() -> void:
 
 
 func interact() -> void:
+	if welded:
+		return
 	if is_open and has_overlapping_bodies():
 		return
 	is_open = not is_open
@@ -32,6 +36,8 @@ func interact() -> void:
 
 
 func get_interaction_prompt() -> String:
+	if welded:
+		return "%s is welded shut" % door_name
 	if is_open and has_overlapping_bodies():
 		return "%s · Step clear to close" % door_name
 	var action := "Close" if is_open else "Open"

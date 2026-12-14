@@ -8,6 +8,8 @@ const Region = preload("res://scripts/combat/combat_region.gd")
 @export var maximum_health := 108.0
 
 var health := 0.0
+## Scales injury from hits; a creature raises it while exposed (for example the Lunger's recovery window).
+var damage_multiplier: float = 1.0
 var region_hits: Dictionary = {}
 var _impairments: Dictionary = {}
 
@@ -29,7 +31,7 @@ func apply_hit(region: Region, minute: float) -> Dictionary:
 			"amount": region.magnitude,
 			"until": minute + region.duration_minutes,
 		}
-	var damage := minf(health, region.injury)
+	var damage := minf(health, region.injury * damage_multiplier)
 	health -= damage
 	if is_defeated():
 		defeated.emit()

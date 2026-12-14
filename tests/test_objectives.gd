@@ -5,7 +5,7 @@ extends SceneTree
 ## Exit 0 = pass. Each FAIL line names the broken behaviour.
 
 const SOLID := 1 | 16
-const FROZEN_SPOT := Vector2(1000, 640)
+const FROZEN_SPOT := Vector2(1100, 640)
 
 var _main: Node
 var _player: CharacterBody2D
@@ -51,7 +51,7 @@ func _elapsed() -> int:
 func _physics_process(_delta: float) -> bool:
 	_tick += 1
 	if _specimen2 != null:
-		_place(_specimen2, Vector2(1010, 1060))
+		_place(_specimen2, Vector2(840, 1800))
 		_specimen2.begin_strike_recovery()
 	if _freeze:
 		_place(_specimen, FROZEN_SPOT)
@@ -129,9 +129,8 @@ func _setup() -> void:
 		query.collision_mask = SOLID
 		_check(space.intersect_point(query).is_empty(), "%s is on open floor at %s" % [prop.name, prop.global_position])
 	_check(_tracker.step == _tracker.Step.RESTORE_POWER, "run starts at RESTORE_POWER")
-	for door in [_main.get_node("Bunker/SecurityDoor"), _main.get_node("Bunker/StorageDoor"),
-			_main.get_node("Bunker/MaintenanceHatch"), _main.get_node("Bunker/EntranceDoor")]:
-		if not door.is_open:
+	for door in _main.get_node("Bunker").get_children():
+		if door.has_signal("bulkhead_changed") and not door.is_open:
 			door.interact()
 	_start("reachability")
 
@@ -139,10 +138,12 @@ func _setup() -> void:
 func _check_reachability() -> void:
 	_specimen._navigation.rebuild(_specimen._bunker, _specimen._walls, _specimen._doors)
 	var spawn := _player.global_position
-	for prop: Node2D in [_breaker, _terminal, _lift]:
-		var path: PackedVector2Array = _specimen._navigation.path_between(spawn, prop.global_position, Callable())
+	var lower_arrival: Vector2 = _main.get_node("Bunker/ElevatorUp").arrival_point()
+	for pair: Array in [[_terminal, spawn], [_lift, spawn], [_breaker, lower_arrival]]:
+		var prop: Node2D = pair[0]
+		var path: PackedVector2Array = _specimen._navigation.path_between(pair[1], prop.global_position, Callable())
 		_check(not path.is_empty() and path[path.size() - 1].distance_to(prop.global_position) < 30.0,
-			"%s reachable from the outside spawn with doors open" % prop.name)
+			"%s reachable on its floor with doors open" % prop.name)
 
 
 func _gating_and_power() -> void:
@@ -150,7 +151,7 @@ func _gating_and_power() -> void:
 	_check(not _terminal.downloading, "terminal refuses to download without power")
 	_lift.interact()
 	_check(_lift.lift_state == _lift.LiftState.IDLE, "lift refuses to come before the cure")
-	_place(_specimen, Vector2(640, 330))
+	_place(_specimen, Vector2(400, 1640))
 	_specimen.state = _specimen.State.PATROL
 	_breaker.interact()
 	_check(_terminal.powered, "breaker powers the terminal")

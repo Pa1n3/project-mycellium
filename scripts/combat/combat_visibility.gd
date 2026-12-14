@@ -23,17 +23,25 @@ func can_see(point: Vector2, reveal_override: bool) -> bool:
 		return false
 	if reveal_override:
 		return true
+	return light_level(point) >= LIGHT_THRESHOLD
+
+
+## Strongest light reaching `point` (texture falloff times energy), counting only lights with a clear line to it
+## when they cast shadows. Includes the player's flashlight. 0 in darkness.
+func light_level(point: Vector2) -> float:
+	var level := 0.0
 	for source in _lights:
 		if not is_instance_valid(source):
 			continue
 		var light := source as PointLight2D
 		if not light.enabled or not light.is_visible_in_tree() or light.texture == null:
 			continue
-		if _sample_light(light, point) * light.energy < LIGHT_THRESHOLD:
+		var sample := _sample_light(light, point) * light.energy
+		if sample < LIGHT_THRESHOLD or sample <= level:
 			continue
 		if not light.shadow_enabled or _clear_ray(light.global_position, point, SIGHT_MASK):
-			return true
-	return false
+			level = sample
+	return level
 
 
 func _clear_ray(from: Vector2, to: Vector2, mask: int) -> bool:

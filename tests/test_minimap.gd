@@ -12,7 +12,7 @@ var _specimen: CharacterBody2D
 var _map: Node
 var _security: Node
 var _storage_door: Node
-var _hatch: Node
+var _generator_door: Node
 var _entrance: Node
 var _specimen2: CharacterBody2D
 var _failures: int = 0
@@ -51,7 +51,7 @@ func _physics_process(_delta: float) -> bool:
 	_tick += 1
 	if _phase != "setup" and _phase != "done":
 		_specimen.begin_strike_recovery()
-		_place(_specimen2, Vector2(1010, 1060))
+		_place(_specimen2, Vector2(840, 1800))
 		_specimen2.begin_strike_recovery()
 	match _phase:
 		"setup":
@@ -60,73 +60,83 @@ func _physics_process(_delta: float) -> bool:
 		"start":
 			if _elapsed() == 4:
 				_check(_map.is_discovered(&"Outside"), "outside discovered at spawn")
-				for room in [&"SecurityShelter", &"Storage", &"Laboratory", &"Corridor", &"Maintenance", &"Ventilation",
-						&"LowerCorridor", &"Entrance", &"Quarantine"]:
-					_check(not _map.is_discovered(room), "%s hidden at start" % room)
-				_check(_map.danger(&"Storage") == Danger.UNKNOWN, "undiscovered room has no danger")
-				_check(not (_map.links[&"SecurityShelter"] as Array).has(&"Corridor"), "closed door separates shelter and corridor")
-				_check(not (_map.links[&"Maintenance"] as Array).has(&"LowerCorridor"), "closed hatch separates maintenance and lower corridor")
-				_check(not (_map.links[&"Maintenance"] as Array).has(&"Ventilation"), "maintenance and ventilation stay walled off")
-				_check(not (_map.links[&"Ventilation"] as Array).has(&"LowerCorridor"), "ventilation has no way down")
-				_check((_map.links[&"LowerCorridor"] as Array).has(&"Entrance"), "lower corridor opens into the entrance")
-				_check(not (_map.links[&"Outside"] as Array).has(&"Entrance"), "closed bunker door separates outside and entrance")
-				_check(not (_map.links[&"Outside"] as Array).has(&"Quarantine"), "quarantine is sealed from outside")
-				_check((_map.links[&"LowerCorridor"] as Array).has(&"Quarantine"), "lower corridor opens into quarantine")
-				_check(not (_map.links[&"Entrance"] as Array).has(&"Quarantine"), "entrance and quarantine are walled off")
+				for room: String in _map.room_names:
+					if room != "Outside":
+						_check(not _map.is_discovered(StringName(room)), "%s hidden at start" % room)
+				_check(_map.danger(&"SupplyStorage") == Danger.UNKNOWN, "undiscovered room has no danger")
+				_check(not _linked(&"SecurityOffice", &"UpperHall"), "closed door and glass separate the office and the hall")
+				_check(not _linked(&"Outside", &"Decontamination"), "closed bunker door separates the yard and decontamination")
+				_check(_linked(&"Decontamination", &"UpperHall"), "decontamination opens onto the upper hall")
+				_check(_linked(&"Laboratory", &"UpperHall"), "laboratory opens onto the upper hall")
+				_check(_linked(&"Reception", &"UpperHall"), "reception opens onto the upper hall")
+				_check(_linked(&"Stairwell", &"UpperHall") and _linked(&"Elevator", &"UpperHall"), "ground stairs and elevator open onto the upper hall")
+				_check(_linked(&"LowerStairwell", &"LowerHall") and _linked(&"LowerElevator", &"LowerHall"), "lower stairs and elevator open onto the lower hall")
+				_check(not _linked(&"Stairwell", &"LowerStairwell") and not _linked(&"Elevator", &"LowerElevator"), "floors are not physically connected")
+				_check(_map.room_floors[&"Generator"] == -1 and _map.room_floors[&"Laboratory"] == 0, "rooms know their floor")
+				_check(not _linked(&"Generator", &"LowerHall"), "closed door separates the generator room")
+				_check(not _linked(&"Reception", &"Observation"), "reception and observation are walled off")
+				_check(not _linked(&"Observation", &"Medical"), "observation and medical are walled off")
+				_check(_linked(&"StaffChanging", &"LowerHall"), "staff changing opens onto the lower hall")
 				_security.interact()
 				_storage_door.interact()
-				_hatch.interact()
+				_generator_door.interact()
 				_entrance.interact()
 				_start("doors")
 		"doors":
 			if _elapsed() == 6:
-				_check((_map.links[&"SecurityShelter"] as Array).has(&"Corridor"), "open door links shelter and corridor")
-				_check((_map.links[&"Storage"] as Array).has(&"Corridor"), "open door links storage and corridor")
-				_check((_map.links[&"Maintenance"] as Array).has(&"LowerCorridor"), "open hatch links maintenance and lower corridor")
-				_check((_map.links[&"Outside"] as Array).has(&"Entrance"), "open bunker door links outside and entrance")
+				_check(_linked(&"SecurityOffice", &"UpperHall"), "open door links the office and the hall")
+				_check(_linked(&"SupplyStorage", &"UpperHall"), "open door links supply storage and the hall")
+				_check(_linked(&"Generator", &"LowerHall"), "open door links the generator room and the lower hall")
+				_check(_linked(&"Outside", &"Decontamination"), "open bunker door links the yard and decontamination")
 				_specimen._navigation.rebuild(_specimen._bunker, _specimen._walls, _specimen._doors)
-				for target: Vector2 in [Vector2(150, 1050), Vector2(1000, 1050), Vector2(158, 178), Vector2(698, 85), Vector2(130, 640)]:
+				var lower_arrival: Vector2 = _main.get_node("Bunker/ElevatorUp").arrival_point()
+				for target: Vector2 in [Vector2(180, 320), Vector2(1150, 290), Vector2(660, 630), Vector2(60, 600), Vector2(800, 40)]:
 					var path: PackedVector2Array = _specimen._navigation.path_between(_player.global_position, target, Callable())
 					_check(not path.is_empty() and path[-1].distance_to(target) < 30.0, "%s reachable from the outside spawn" % target)
+				for target: Vector2 in [Vector2(240, 1780), Vector2(1080, 1800), Vector2(200, 1440), Vector2(60, 1500)]:
+					var path: PackedVector2Array = _specimen._navigation.path_between(lower_arrival, target, Callable())
+					_check(not path.is_empty() and path[-1].distance_to(target) < 30.0, "%s reachable from the lower elevator" % target)
+				var across: PackedVector2Array = _specimen._navigation.path_between(_player.global_position, Vector2(240, 1780), Callable())
+				_check(across.is_empty() or across[-1].distance_to(Vector2(240, 1780)) > 100.0, "no walkable path between floors")
 				print("links: ", _map.links)
-				_place(_player, Vector2(158, 140))
+				_place(_player, Vector2(180, 320))
 				_start("shelter")
 		"shelter":
 			if _elapsed() == 3:
-				_check(_map.is_discovered(&"SecurityShelter"), "shelter unlocks on entry")
-				_place(_player, Vector2(330, 330))
+				_check(_map.is_discovered(&"SecurityOffice"), "shelter office unlocks on entry")
+				_place(_player, Vector2(400, 460))
 				_start("walk")
 		"walk":
 			if _elapsed() == 3:
-				_check(_map.is_discovered(&"Corridor"), "corridor unlocks on entry")
-				_check(not _map.is_discovered(&"Storage"), "storage still hidden from the corridor")
-				_place(_player, Vector2(600, 130))
+				_check(_map.is_discovered(&"UpperHall"), "hall unlocks on entry")
+				_check(not _map.is_discovered(&"SupplyStorage"), "supply storage still hidden from the hall")
+				_place(_player, Vector2(480, 320))
 			elif _elapsed() == 6:
-				_check(_map.is_discovered(&"Storage"), "storage unlocks on entry")
-				_check(_map.danger(&"Storage") == Danger.YELLOW, "discovered room with no sighting is yellow")
+				_check(_map.is_discovered(&"SupplyStorage"), "supply storage unlocks on entry")
+				_check(_map.danger(&"SupplyStorage") == Danger.YELLOW, "discovered room with no sighting is yellow")
 				var before: int = _map.echoes.size()
 				_main.get_node("ObjectiveProps/Breaker").interact()
 				_check(_map.echoes.size() == before + 1, "breaker noise leaves an echo")
 				_check(float(_map.echoes[-1].radius) == 450.0, "echo keeps the true noise radius")
-				_place(_player, Vector2(330, 330))
-				_place(_specimen, Vector2(560, 120))
+				_place(_player, Vector2(400, 460))
+				_place(_specimen, Vector2(480, 300))
 				_map._can_detect = func(_target: Node2D) -> bool: return true
 				_start("detect")
 		"detect":
 			if _elapsed() == 10:
-				_check(_map.danger(&"Storage") == Danger.RED, "room with a detected creature is red")
-				_check(_map.danger(&"Corridor") == Danger.RED_NEAR, "room open to the red room is red-near")
+				_check(_map.danger(&"SupplyStorage") == Danger.RED, "room with a detected creature is red")
+				_check(_map.danger(&"UpperHall") == Danger.RED_NEAR, "room open to the red room is red-near")
 				_storage_door.interact()
 				_security.interact()
 			elif _elapsed() == 16:
-				_check(_map.danger(&"SecurityShelter") == Danger.YELLOW, "shelter behind a closed door stays yellow")
+				_check(_map.danger(&"SecurityOffice") == Danger.YELLOW, "shelter behind a closed door stays yellow")
 				_map._can_detect = func(_target: Node2D) -> bool: return false
-				_check(_map.danger(&"Storage") == Danger.RED, "red holds right after losing sight")
+				_check(_map.danger(&"SupplyStorage") == Danger.RED, "red holds right after losing sight")
 				_start("fade")
 		"fade":
 			var memory_ticks := int(_map.detection_memory_seconds * Engine.physics_ticks_per_second) + 10
 			if _elapsed() == memory_ticks:
-				_check(_map.danger(&"Storage") == Danger.YELLOW, "red fades to yellow after the memory window")
+				_check(_map.danger(&"SupplyStorage") == Danger.YELLOW, "red fades to yellow after the memory window")
 				_check(_map.echoes.is_empty(), "echoes fade out")
 				var overlay: Node = _main.get_node("MapOverlay")
 				var press := InputEventAction.new()
@@ -145,13 +155,17 @@ func _setup() -> void:
 	_specimen = _main.get_node("Specimen01")
 	_map = _main.get_node("MapKnowledge")
 	_security = _main.get_node("Bunker/SecurityDoor")
-	_storage_door = _main.get_node("Bunker/StorageDoor")
-	_hatch = _main.get_node("Bunker/MaintenanceHatch")
+	_storage_door = _main.get_node("Bunker/SupplyDoor")
+	_generator_door = _main.get_node("Bunker/GeneratorDoor")
 	_entrance = _main.get_node("Bunker/EntranceDoor")
 	_specimen2 = _main.get_node("Specimen02")
-	_place(_specimen, Vector2(1000, 640))
-	_check(_map.rooms.size() == 10, "ten rooms registered (got %d)" % _map.rooms.size())
+	_place(_specimen, Vector2(1100, 640))
+	_check(_map.rooms.size() == 21, "21 rooms registered (got %d)" % _map.rooms.size())
 	_start("start")
+
+
+func _linked(a: StringName, b: StringName) -> bool:
+	return (_map.links.get(a, []) as Array).has(b)
 
 
 func _finish() -> void:

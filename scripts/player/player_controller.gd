@@ -35,6 +35,9 @@ var crouched: bool:
 	get: return _dash_remaining > 0.0
 var movement_mode := MovementMode.WALK
 var _controls_locked := false
+## Knockback velocity from enemy hits, added to movement and decaying to zero.
+var _knockback := Vector2.ZERO
+const KNOCKBACK_DECAY := 1400.0
 var _aim_screen_position: Vector2
 var _until_footstep := 0.0
 var _dash_direction := Vector2.ZERO
@@ -133,8 +136,9 @@ func _physics_process(delta: float) -> void:
 	if _dash_remaining > 0.0:
 		_advance_crouch_dash(delta)
 	else:
-		velocity = direction * speed
+		velocity = direction * speed + _knockback
 		move_and_slide()
+	_knockback = _knockback.move_toward(Vector2.ZERO, KNOCKBACK_DECAY * delta)
 	var moved := global_position.distance_to(start)
 	is_sprinting = movement_mode == MovementMode.SPRINT and moved > 0.1
 	if moved > 0.1:
@@ -157,6 +161,11 @@ func _advance_crouch_dash(delta: float) -> void:
 	_dash_remaining -= distance
 	if collision != null or _dash_remaining <= 0.001:
 		_finish_crouch_dash()
+
+
+## Pushes the player (px/s), fading out over a short moment.
+func apply_knockback(impulse: Vector2) -> void:
+	_knockback = impulse
 
 
 func can_crouch_dash() -> bool:

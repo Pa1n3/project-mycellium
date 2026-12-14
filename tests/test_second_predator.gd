@@ -1,9 +1,9 @@
 extends SceneTree
 ## Outside spawn and Specimen 02: the player starts outside the bunker, Specimen 02 patrols the lower level and stays
-## below the closed Maintenance hatch, hears the player, lands hits through the same health rules, and a kill ends the run.
+## on Level -1 while undisturbed, hears the player, lands hits through the same health rules, and a kill ends the run.
 ## Run: & "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/test_second_predator.gd
 
-const LOWER_LEVEL_TOP := 693.0
+const LOWER_LEVEL_TOP := 1393.0
 
 var _main: Node
 var _player: CharacterBody2D
@@ -47,7 +47,7 @@ func _elapsed() -> int:
 func _physics_process(_delta: float) -> bool:
 	_tick += 1
 	if _phase != "setup" and _phase != "done":
-		_place(_specimen, Vector2(890, 120))
+		_place(_specimen, Vector2(1100, 300))
 		_specimen.begin_strike_recovery()
 	match _phase:
 		"setup":
@@ -61,12 +61,12 @@ func _physics_process(_delta: float) -> bool:
 				_check(_second.global_position.distance_to(_start_position) > 1.0 or _visited.size() >= 4,
 					"Specimen 02 patrols (visited %d cells)" % _visited.size())
 				_check(_visited.size() >= 4, "patrol covers the lower level (visited %d cells)" % _visited.size())
-				_check(not _left_lower_level, "Specimen 02 stays below the closed hatch")
+				_check(not _left_lower_level, "Specimen 02 stays on Level -1")
 				_check(_second.state == _second.State.PATROL or _second.state == _second.State.RETURN_TO_PATROL,
 					"nothing disturbs it while the player is outside (state %s)" % _second.State.keys()[_second.state])
-				_place(_second, Vector2(700, 777))
+				_place(_second, Vector2(800, 1640))
 				_second.state = _second.State.PATROL
-				_place(_player, Vector2(400, 777))
+				_place(_player, Vector2(500, 1640))
 				_player.emit_signal("noise_emitted", _player.global_position, 300.0)
 				_check(_second.state == _second.State.INVESTIGATE, "Specimen 02 hears the player")
 				_start("hit")

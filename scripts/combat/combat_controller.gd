@@ -285,6 +285,11 @@ func can_perceive(node: Node2D) -> bool:
 	return candidate != null and candidate.can_be_targeted() and _can_see(candidate)
 
 
+## Light level at a world point, as targeting judges it (0 in darkness). Predators use it to show their silhouette.
+func light_level_at(point: Vector2) -> float:
+	return _visibility.light_level(point)
+
+
 func _can_see(candidate: Target) -> bool:
 	return candidate.presentation_visible() and _visibility.can_see(candidate.global_position, candidate.reveal_override)
 

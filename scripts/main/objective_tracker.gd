@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Alpha objective chain: restore power, download the cure research (which also issues the lift keycard), call the
-## Maintenance lift, survive until it arrives, board it. Props signal up; the tracker gates them by calling down.
+## Alpha objective chain: restore power, download the cure research (which also issues the gate keycard), unlock the
+## escape tunnel gate in the yard, survive until it opens, escape through it. Props signal up; the tracker gates them by calling down.
 
 signal objective_changed(text: String)
 signal run_won
@@ -48,15 +48,15 @@ func configure(breaker: Node2D, terminal: Node2D, lift: Node2D) -> void:
 func objective_text() -> String:
 	match step:
 		Step.RESTORE_POWER:
-			return "Restore power at the Storage breaker"
+			return "Restore power at the Generator Room breaker (Level -1)"
 		Step.DOWNLOAD_CURE:
 			return "Download the cure research at the Laboratory terminal"
 		Step.CALL_LIFT:
-			return "Take the cure to the Maintenance lift and call it"
+			return "Take the cure back out to the yard and unlock the tunnel gate"
 		Step.WAIT_FOR_LIFT:
-			return "Survive until the lift arrives (%ds)" % ceili(_lift.arriving_in)
+			return "Survive until the tunnel gate opens (%ds)" % ceili(_lift.arriving_in)
 		Step.BOARD_LIFT:
-			return "The lift is open. Get in"
+			return "The gate is open. Escape through the tunnel"
 	return "Escaped with the cure"
 
 
