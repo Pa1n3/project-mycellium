@@ -55,7 +55,7 @@ func _physics_process(_delta: float) -> bool:
 	if _phase != "setup" and _phase != "done":
 		if _phase != "walking":
 			_specimen.begin_strike_recovery()
-		_place(_second, Vector2(1010, 1060))
+		_place(_second, Vector2(840, 1800))
 		_second.begin_strike_recovery()
 	match _phase:
 		"setup":
@@ -63,26 +63,26 @@ func _physics_process(_delta: float) -> bool:
 				_setup()
 		"closed":
 			if _elapsed() == 3:
-				_check(not _sensed_at(Vector2(560, 330), Vector2(760, 330)), "blind: a silent player 200px away in the open is not sensed")
-				_check(_sensed_at(Vector2(560, 330), Vector2(630, 330)), "smells a player 70px away in the open")
-				_check(not _sensed_at(Vector2(238, 236), Vector2(238, 290)), "closed bulkhead blocks smell")
-				_check(not _sensed_at(Vector2(338, 236), Vector2(338, 290)), "glass blocks smell")
+				_check(not _sensed_at(Vector2(800, 460), Vector2(1000, 460)), "blind: a silent player 200px away in the open is not sensed")
+				_check(_sensed_at(Vector2(800, 460), Vector2(870, 460)), "smells a player 70px away in the open")
+				_check(not _sensed_at(Vector2(240, 395), Vector2(240, 449)), "closed bulkhead blocks smell")
+				_check(not _sensed_at(Vector2(320, 395), Vector2(320, 449)), "glass blocks smell")
 				_door.interact()
 				_start("open")
 		"open":
 			if _elapsed() == 3:
-				_check(_sensed_at(Vector2(238, 236), Vector2(238, 290)), "open bulkhead lets the scent through")
-				_check(not _sensed_at(Vector2(158, 140), Vector2(400, 330)), "not bleeding: no long-range smell")
+				_check(_sensed_at(Vector2(240, 395), Vector2(240, 449)), "open bulkhead lets the scent through")
+				_check(not _sensed_at(Vector2(180, 320), Vector2(420, 460)), "not bleeding: no long-range smell")
 				_health.take_hit()
 				_check(_health.is_bleeding(), "a landed hit starts bleeding")
 				_specimen._navigation.rebuild(_specimen._bunker, _specimen._walls, _specimen._doors)
-				_check(_sensed_at(Vector2(158, 140), Vector2(400, 330)), "bleeding player smelled from far through the open door")
+				_check(_sensed_at(Vector2(180, 320), Vector2(420, 460)), "bleeding player smelled from far through the open door")
 				_door.interact()
 				_start("bleed_closed")
 		"bleed_closed":
 			if _elapsed() == 3:
 				_specimen._navigation.rebuild(_specimen._bunker, _specimen._walls, _specimen._doors)
-				_check(not _sensed_at(Vector2(158, 140), Vector2(400, 330)), "closed door stops even the blood scent")
+				_check(not _sensed_at(Vector2(180, 320), Vector2(420, 460)), "closed door stops even the blood scent")
 				_check(_health.heal(10.0), "healing applies while hurt")
 				_check(not _health.is_bleeding(), "healing stops bleeding")
 				_health.bleeding_remaining = 0.0
@@ -99,8 +99,8 @@ func _physics_process(_delta: float) -> bool:
 		"walk_steps":
 			if _elapsed() == 1:
 				_specimen._strike_recovery = 0.0
-				_place(_specimen, Vector2(700, 330))
-				_place(_player, Vector2(600, 330))
+				_place(_specimen, Vector2(900, 460))
+				_place(_player, Vector2(800, 460))
 				_specimen.state = _specimen.State.PATROL
 				_specimen._until_step = 0.0
 				_map.footprints.clear()
@@ -112,6 +112,7 @@ func _physics_process(_delta: float) -> bool:
 			if _elapsed() >= 60:
 				_check(_steps_heard >= 1, "a moving specimen makes footsteps (%d)" % _steps_heard)
 				_check(not _map.footprints.is_empty(), "nearby specimen footsteps appear on the map")
+				_silhouette_checks()
 				_finish()
 	return false
 
@@ -120,26 +121,41 @@ var _steps_heard: int = 0
 
 
 func _chase_by_noise() -> void:
-	_place(_specimen, Vector2(700, 330))
-	_place(_player, Vector2(900, 330))
+	_place(_specimen, Vector2(800, 460))
+	_place(_player, Vector2(1000, 460))
 	_specimen.state = _specimen.State.CHASE
-	_specimen.last_known_position = Vector2(800, 330)
+	_specimen.last_known_position = Vector2(900, 460)
 	_specimen._time_without_sight = 1.5
-	_specimen.hear_noise(Vector2(900, 330), 200.0)
+	_specimen.hear_noise(Vector2(1000, 460), 200.0)
 	_check(_specimen.state == _specimen.State.CHASE, "noise keeps the chase alive")
-	_check(_specimen.last_known_position.distance_to(Vector2(900, 330)) < 20.0, "noise refreshes the chase target")
+	_check(_specimen.last_known_position.distance_to(Vector2(1000, 460)) < 20.0, "noise refreshes the chase target")
 	_check(_specimen._time_without_sight == 0.0, "noise resets the lost-contact timer")
 
 
 func _steps_on_map() -> void:
-	_place(_player, Vector2(560, 330))
-	_check(_map.add_creature_step(Vector2(700, 330), 170.0), "step 140px away in the open is heard")
-	_check(_map._red.has(&"Corridor"), "a heard step marks its room red")
+	_place(_player, Vector2(860, 460))
+	_check(_map.add_creature_step(Vector2(1000, 460), 170.0), "step 140px away in the open is heard")
+	_check(_map._red.has(&"UpperHall"), "a heard step marks its room red")
 	_check(_map.footprints.size() == 1 and _map.echoes[-1].creature, "heard step leaves a footprint and a creature ring")
-	_check(not _map.add_creature_step(Vector2(1000, 330), 170.0), "step 440px away is not heard")
-	_place(_player, Vector2(238, 200))
-	_check(not _map.add_creature_step(Vector2(238, 300), 170.0), "a wall or closed door muffles a 100px step")
-	_check(_map.add_creature_step(Vector2(238, 260), 170.0), "a muffled step still carries at close range")
+	_check(not _map.add_creature_step(Vector2(420, 460), 170.0), "step 440px away is not heard")
+	_place(_player, Vector2(240, 359))
+	_check(not _map.add_creature_step(Vector2(240, 459), 170.0), "a wall or closed door muffles a 100px step")
+	_check(_map.add_creature_step(Vector2(240, 419), 170.0), "a muffled step still carries at close range")
+
+
+## The silhouette follows the targeting light rule: drawn when in sight and lit, hidden behind walls.
+func _silhouette_checks() -> void:
+	var silhouette: CanvasItem = _specimen.get_node("Silhouette")
+	_place(_player, Vector2(560, 470))
+	_player.flashlight.enabled = false
+	_place(_specimen, Vector2(720, 470))
+	_specimen._update_silhouette()
+	_check(silhouette.visible, "specimen in a lit hall in plain sight is drawn")
+	_check(silhouette.modulate.a > 0.9, "well-lit specimen is drawn at full strength (%.2f)" % silhouette.modulate.a)
+	_check(_player.combat.light_level_at(_specimen.global_position) >= 0.025, "targeting agrees the spot is lit")
+	_place(_specimen, Vector2(480, 600))
+	_specimen._update_silhouette()
+	_check(not silhouette.visible, "specimen behind a wall is not drawn")
 
 
 func _setup() -> void:

@@ -178,7 +178,7 @@ Implemented as power (Storage breaker), timed cure download that also issues the
 | --- | --- | --- |
 | B1 | Knowledge documents | Notes and terminal logs that unlock cure steps and add bestiary entries. Extends the journal (B) |
 | B2 | Item scarcity and new items | Flares, bandages for a bleed effect, simple two-item crafting |
-| B3 | Pulse economy | Charge or ammo for the pulse, and a use for the stored forelimb impairment (for example a weaker strike) |
+| B3 | Weapon economy | Ammo is done (the pistol replaced the pulse). Open: a use for the stored forelimb impairment (for example a weaker strike) |
 | B4 | Persistent predator learning | Predator memory carries across saves so predators adapt to repeated tactics |
 
 ## Out of scope for alpha

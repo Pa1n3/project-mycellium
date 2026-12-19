@@ -13,14 +13,21 @@ const EDGE_SAMPLE_STEP := 6.0
 
 ## Floor polygons under the bunker root that count as rooms.
 @export var room_names: PackedStringArray = PackedStringArray(
-	["SecurityShelter", "Storage", "Laboratory", "Corridor", "Maintenance", "Ventilation",
-	"LowerCorridor", "Entrance", "Quarantine", "Outside"])
+	["Outside", "Decontamination", "SecurityOffice", "SupplyStorage", "Laboratory", "UpperHall", "Reception",
+	"HiddenRecords", "Elevator", "Observation", "Stairwell", "Generator", "Workshop", "LowerElevator", "Medical",
+	"StaffChanging", "LowerHall", "WaterUtility", "Storage", "RestrictedRecords", "LowerStairwell"])
+## Display names per floor (the room polygon's `floor` meta: 0 Ground, -1 Level -1).
+const FLOOR_NAMES := {0: "GROUND FLOOR", -1: "LEVEL -1"}
+## Sentinel for a point outside every room.
+const NO_FLOOR := 999
 @export_range(0.5, 60.0, 0.5) var detection_memory_seconds: float = 12.0
 @export_range(0.05, 1.0, 0.05) var detection_interval: float = 0.1
 @export_range(0.1, 5.0, 0.05) var noise_echo_seconds: float = 1.1
 
 ## name -> Rect2 in world space, in room_names order.
 var rooms: Dictionary = {}
+## name -> floor index, from the room polygon's `floor` meta.
+var room_floors: Dictionary = {}
 var discovered: Dictionary = {}
 ## name -> Array[StringName] of rooms reachable through an open edge.
 var links: Dictionary = {}
@@ -51,6 +58,7 @@ func configure(bunker: Node2D, player: Node2D, can_detect: Callable) -> void:
 		for vertex in polygon.polygon:
 			bounds = bounds.expand(vertex)
 		rooms[StringName(room_name)] = Rect2(polygon.to_global(bounds.position), bounds.size * polygon.global_scale)
+		room_floors[StringName(room_name)] = int(polygon.get_meta("floor", 0))
 	mark_links_dirty()
 
 
@@ -59,6 +67,16 @@ func room_at(point: Vector2) -> StringName:
 		if (rooms[room_name] as Rect2).grow(0.5).has_point(point):
 			return room_name
 	return &""
+
+
+## Floor of the room containing `point`, or NO_FLOOR outside every room.
+func floor_at(point: Vector2) -> int:
+	var room_name := room_at(point)
+	return NO_FLOOR if room_name.is_empty() else int(room_floors.get(room_name, 0))
+
+
+func floor_name(floor_index: int) -> String:
+	return FLOOR_NAMES.get(floor_index, "")
 
 
 func is_discovered(room_name: StringName) -> bool:
@@ -79,7 +97,7 @@ func danger(room_name: StringName) -> Danger:
 func add_noise(origin: Vector2, radius: float) -> void:
 	# Footsteps arrive every few frames; fold a repeat into the fresh ring instead of stacking rings.
 	for echo: Dictionary in echoes:
-		if float(echo.age) < 0.3 and (echo.origin as Vector2).distance_to(origin) < 24.0 and float(echo.radius) >= radius:
+		if not echo.get("creature", false) and float(echo.age) < 0.3 and (echo.origin as Vector2).distance_to(origin) < 24.0 and float(echo.radius) >= radius:
 			return
 	echoes.append({"origin": origin, "radius": radius, "age": 0.0, "creature": false})
 

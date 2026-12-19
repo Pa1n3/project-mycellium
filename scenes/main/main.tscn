@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/item_pickup.tscn" id="8"]
 [ext_resource type="Resource" path="res://resources/items/battery.tres" id="9"]
 [ext_resource type="Resource" path="res://resources/items/medkit.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/items/pistol.tres" id="14"]
+[ext_resource type="Resource" path="res://resources/items/pistol_rounds.tres" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/objectives/breaker.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://scenes/objectives/cure_terminal.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/objectives/exit_lift.tscn" id="13"]
@@ -34,47 +36,46 @@ mouse_filter = 2
 color = Color(0.003, 0.004, 0.007, 1)
 
 [node name="Ambient" type="CanvasModulate" parent="." unique_id=924721357]
-color = Color(0.012, 0.016, 0.022, 1)
+color = Color(0.05, 0.055, 0.065, 1)
 
 [node name="Bunker" parent="." unique_id=952109261 instance=ExtResource("1")]
-position = Vector2(58, 21)
 
 [node name="Player" parent="." unique_id=1218373628 instance=ExtResource("2")]
-position = Vector2(328, 1290)
+position = Vector2(660, 120)
 
 [node name="Specimen01" parent="." unique_id=1424982210 instance=ExtResource("4")]
-position = Vector2(890, 324)
+position = Vector2(1100, 460)
 
 [node name="Patrol" type="Node2D" parent="." unique_id=694947239]
 
-[node name="EastCorridor" type="Marker2D" parent="Patrol" unique_id=920536542]
-position = Vector2(726, 318)
+[node name="EastHall" type="Marker2D" parent="Patrol" unique_id=920536542]
+position = Vector2(1100, 460)
 
-[node name="CentralCorridor" type="Marker2D" parent="Patrol" unique_id=1983039088]
-position = Vector2(426, 330)
+[node name="WestHall" type="Marker2D" parent="Patrol" unique_id=1983039088]
+position = Vector2(400, 460)
 
-[node name="LabEntrance" type="Marker2D" parent="Patrol" unique_id=1960391888]
-position = Vector2(906, 282)
+[node name="Reception" type="Marker2D" parent="Patrol" unique_id=1960391888]
+position = Vector2(240, 600)
 
-[node name="ResearchLab" type="Marker2D" parent="Patrol" unique_id=1649867964]
-position = Vector2(930, 138)
+[node name="Laboratory" type="Marker2D" parent="Patrol" unique_id=1649867964]
+position = Vector2(960, 320)
 
 [node name="Specimen02" parent="." instance=ExtResource("4")]
-position = Vector2(958, 777)
+position = Vector2(1080, 1640)
 
 [node name="PatrolLower" type="Node2D" parent="."]
 
-[node name="ServiceEast" type="Marker2D" parent="PatrolLower"]
-position = Vector2(958, 777)
+[node name="StaffChanging" type="Marker2D" parent="PatrolLower"]
+position = Vector2(1080, 1640)
 
-[node name="QuarantineBay" type="Marker2D" parent="PatrolLower"]
-position = Vector2(940, 990)
+[node name="Workshop" type="Marker2D" parent="PatrolLower"]
+position = Vector2(480, 1500)
 
-[node name="ServiceWest" type="Marker2D" parent="PatrolLower"]
-position = Vector2(208, 777)
+[node name="WaterUtility" type="Marker2D" parent="PatrolLower"]
+position = Vector2(240, 1780)
 
-[node name="EntranceHall" type="Marker2D" parent="PatrolLower"]
-position = Vector2(328, 960)
+[node name="Storage" type="Marker2D" parent="PatrolLower"]
+position = Vector2(540, 1800)
 
 [node name="EncounterHUD" type="CanvasLayer" parent="." unique_id=1016550109]
 layer = 5
@@ -89,7 +90,7 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 14
 
 [node name="ShelterBed" type="Area2D" parent="." unique_id=54189146]
-position = Vector2(100, 157)
+position = Vector2(170, 262)
 collision_layer = 4
 collision_mask = 0
 monitoring = false
@@ -107,7 +108,7 @@ color = Color(0.55, 0.59, 0.55, 1)
 polygon = PackedVector2Array(-22, -11, -8, -11, -8, 11, -22, 11)
 
 [node name="ShelterEvidence" type="Area2D" parent="." unique_id=2023185676]
-position = Vector2(180, 274)
+position = Vector2(240, 452)
 collision_layer = 0
 collision_mask = 8
 monitorable = false
@@ -240,36 +241,50 @@ text = "Dismiss"
 [node name="Pickups" type="Node2D" parent="."]
 
 [node name="ShelterBattery" parent="Pickups" instance=ExtResource("8")]
-position = Vector2(232, 200)
+position = Vector2(320, 260)
 item = ExtResource("9")
 
-[node name="CorridorMedkit" parent="Pickups" instance=ExtResource("8")]
-position = Vector2(446, 330)
+[node name="SupplyMedkit" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(420, 300)
 item = ExtResource("10")
 
-[node name="EastBattery" parent="Pickups" instance=ExtResource("8")]
-position = Vector2(746, 318)
+[node name="ReceptionBattery" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(300, 640)
 item = ExtResource("9")
 
 [node name="LabMedkit" parent="Pickups" instance=ExtResource("8")]
-position = Vector2(930, 160)
+position = Vector2(900, 300)
 item = ExtResource("10")
 
-[node name="EntranceBattery" parent="Pickups" instance=ExtResource("8")]
-position = Vector2(150, 1050)
+[node name="WorkshopBattery" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(420, 1460)
 item = ExtResource("9")
 
-[node name="QuarantineMedkit" parent="Pickups" instance=ExtResource("8")]
-position = Vector2(1000, 1050)
+[node name="MedicalMedkit" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(800, 1480)
 item = ExtResource("10")
+
+[node name="SecurityPistol" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(320, 380)
+item = ExtResource("14")
+
+[node name="SupplyRounds" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(540, 300)
+item = ExtResource("15")
+count = 8
+
+[node name="WorkshopRounds" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(480, 1460)
+item = ExtResource("15")
+count = 8
 
 [node name="ObjectiveProps" type="Node2D" parent="."]
 
 [node name="Breaker" parent="ObjectiveProps" instance=ExtResource("11")]
-position = Vector2(640, 64)
+position = Vector2(200, 1440)
 
 [node name="CureTerminal" parent="ObjectiveProps" instance=ExtResource("12")]
-position = Vector2(1050, 110)
+position = Vector2(1150, 290)
 
 [node name="ExitLift" parent="ObjectiveProps" instance=ExtResource("13")]
-position = Vector2(130, 640)
+position = Vector2(800, 40)

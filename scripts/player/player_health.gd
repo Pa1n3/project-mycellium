@@ -15,6 +15,8 @@ signal bleeding_changed(bleeding: bool)
 @export_range(0.1, 5.0, 0.1) var blood_drop_interval: float = 0.7
 
 var health: float = 0.0
+## Testing aid: hits still push the player (knockback) but take no health and cause no bleeding.
+var god_mode: bool = false
 var _invulnerable_for: float = 0.0
 var bleeding_remaining: float = 0.0
 var _until_drop: float = 0.0
@@ -56,27 +58,41 @@ func heal(amount: float) -> bool:
 	if is_dead() or health >= maximum_health - 0.001 or amount <= 0.0:
 		return false
 	health = minf(maximum_health, health + amount)
-	stop_bleeding()
-	_refresh_hud()
+	if is_bleeding():
+		stop_bleeding()
+	else:
+		_refresh_hud()
 	return true
 
 
-## Returns true when the hit landed (not dead and not inside the invulnerability window).
+## Specimen-style hit: removes `hit_fraction` of maximum health. Returns true when the hit landed (not dead and not
+## inside the invulnerability window).
 func take_hit() -> bool:
-	if is_dead() or is_invulnerable():
+	return take_damage(maximum_health * hit_fraction)
+
+
+## A hit of a given size (other enemies), with an optional knockback impulse in px/s applied to the body.
+## Same invulnerability window, bleeding and death rules as `take_hit`. Returns true when it landed.
+func take_damage(raw_amount: float, knockback: Vector2 = Vector2.ZERO) -> bool:
+	if is_dead() or is_invulnerable() or raw_amount <= 0.0:
 		return false
-	var amount := minf(health, maximum_health * hit_fraction)
+	if knockback != Vector2.ZERO and _body.has_method("apply_knockback"):
+		_body.call("apply_knockback", knockback)
+	if god_mode:
+		return false
+	var amount := minf(health, raw_amount)
 	health = maxf(0.0, health - amount)
 	if health < 0.001:
 		health = 0.0
 	_invulnerable_for = invulnerable_seconds
 	var was_bleeding := is_bleeding()
-	bleeding_remaining = bleed_seconds
+	# A fatal hit does not start bleeding.
+	bleeding_remaining = 0.0 if is_dead() else bleed_seconds
 	_until_drop = 0.0
 	_refresh_hud()
 	damaged.emit(amount, health)
-	if not was_bleeding and is_bleeding():
-		bleeding_changed.emit(true)
+	if was_bleeding != is_bleeding():
+		bleeding_changed.emit(is_bleeding())
 	if is_dead():
 		_invulnerable_for = 0.0
 		_body.modulate.a = 1.0
@@ -156,9 +172,16 @@ func _build_hud() -> void:
 	_bar.offset_bottom = -28.0
 
 
+func set_god_mode(enabled: bool) -> void:
+	god_mode = enabled
+	_refresh_hud()
+
+
 func _refresh_hud() -> void:
 	_bar.value = health
 	_label.text = "Health %d/%d" % [roundi(health), roundi(maximum_health)]
 	if is_bleeding():
 		_label.text += "   BLEEDING %ds" % ceili(bleeding_remaining)
+	if god_mode:
+		_label.text += "   GOD MODE"
 	_label.add_theme_color_override("font_color", Color(0.95, 0.45, 0.38) if is_bleeding() else Color(0.93, 0.88, 0.77))

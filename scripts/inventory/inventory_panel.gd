@@ -11,7 +11,7 @@ var _battery: Node
 var _combat: Node
 var _flashlight: PointLight2D
 var _flashlight_status: Label
-var _pulse_status: Label
+var _weapon_status: Label
 var _grid: GridContainer
 var _feedback: Label
 var _feedback_remaining: float = 0.0
@@ -47,7 +47,7 @@ func _ready() -> void:
 	column.add_child(Style.label("The bunker does not wait while you look.", 12, Style.MUTED))
 	column.add_child(_section("MAIN"))
 	_flashlight_status = _status_label(column)
-	_pulse_status = _status_label(column)
+	_weapon_status = _status_label(column)
 	column.add_child(_section("BAG  (click to use)"))
 	_grid = GridContainer.new()
 	_grid.columns = 3
@@ -98,8 +98,7 @@ func _refresh_status() -> void:
 	var charge: float = _battery.charge
 	var state := "On" if _flashlight.enabled else ("Dead" if charge <= 0.0 else "Off")
 	_flashlight_status.text = "Flashlight   %s   Battery %d%%%s" % [state, roundi(charge), "  LOW" if _battery.is_low() else ""]
-	var cooldown: float = _combat.cooldown
-	_pulse_status.text = "Pulse emitter   %s" % ("Recovering %.1fs" % cooldown if cooldown > 0.0 else "Ready")
+	_weapon_status.text = "%s   %s" % [_combat.weapon_label(), _combat.weapon_status()] if _combat.weapon != null else "Weapon   None"
 
 
 func _rebuild_slots() -> void:
@@ -129,7 +128,9 @@ func _use(index: int) -> void:
 	if entry.is_empty():
 		return
 	var item: Item = entry.item
-	if _inventory.use_slot(index):
+	if item.effect == Item.Effect.AMMO:
+		show_feedback("Press R to reload")
+	elif _inventory.use_slot(index):
 		show_feedback("Used %s" % item.display_name)
 	else:
 		show_feedback("%s not needed right now" % item.display_name)

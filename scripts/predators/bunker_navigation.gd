@@ -9,11 +9,13 @@ var _bunker: Node2D
 
 func rebuild(bunker: Node2D, walls: Node2D, doors: Array[Node]) -> void:
 	_bunker = bunker
-	var floor_polygon: Polygon2D = bunker.get_node("Corridor")
-	var boundary := _bounds(floor_polygon, floor_polygon.polygon)
+	var boundary := Rect2()
+	var first := true
 	for room in bunker.get_children():
 		if room is Polygon2D and not room.name.begins_with("Growth"):
-			boundary = boundary.merge(_bounds(room, room.polygon))
+			var bounds := _bounds(room, room.polygon)
+			boundary = bounds if first else boundary.merge(bounds)
+			first = false
 	_grid.region = Rect2i(Vector2i((boundary.position / CELL_SIZE).floor()),
 		Vector2i((boundary.size / CELL_SIZE).ceil()))
 	_grid.cell_size = Vector2.ONE * CELL_SIZE
@@ -31,6 +33,17 @@ func rebuild(bunker: Node2D, walls: Node2D, doors: Array[Node]) -> void:
 		var half := (collider.shape as RectangleShape2D).size * 0.5
 		_block(_bounds(collider, PackedVector2Array([-half, Vector2(half.x, -half.y),
 			half, Vector2(-half.x, half.y)])))
+	# Other standing obstacles, such as barricades, that are not part of the wall body.
+	for obstacle in bunker.get_tree().get_nodes_in_group("nav_obstacles"):
+		if not obstacle.has_method("is_blocking") or not obstacle.call("is_blocking"):
+			continue
+		var shape := obstacle.call("blocker_shape") as CollisionShape2D
+		var rect := shape.shape as RectangleShape2D
+		if rect == null:
+			continue
+		var extent := rect.size * 0.5
+		_block(_bounds(shape, PackedVector2Array([-extent, Vector2(extent.x, -extent.y),
+			extent, Vector2(-extent.x, extent.y)])))
 
 
 func path_between(start: Vector2, destination: Vector2, can_enter: Callable) -> PackedVector2Array:

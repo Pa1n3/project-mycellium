@@ -35,7 +35,7 @@ func resolve(condition: Condition, profile: Profile, target: Target, region: Reg
 		return {"accepted": false, "hit": false, "reason": "Target concealed"}
 	var factors := accuracy(condition, profile, region, distance, target.movement_speed())
 	var hit := rng.randf() < float(factors.probability)
-	var consequence := target.anatomy.apply_hit(region, condition.now()) if hit else {}
+	var consequence := target.anatomy.apply_hit(region, condition.now(), profile.damage_multiplier) if hit else {}
 	return {
 		"accepted": true, "hit": hit, "region": region.id, "factors": factors,
 		"consequence": consequence, "reason": ("Hit · " + region.display_name) if hit else "Miss",

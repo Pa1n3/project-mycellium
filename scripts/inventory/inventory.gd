@@ -1,5 +1,5 @@
 extends Node
-## Player bag: a fixed number of stack slots. Gear (flashlight, pulse emitter) is not stored here; the inventory
+## Player bag: a fixed number of stack slots. Gear (flashlight, weapon) is not stored here; the inventory
 ## panel shows it separately as "Main". The owner sets `applier` so using an item stays a call down from the player.
 
 signal changed
@@ -52,6 +52,25 @@ func add(item: Item, count: int = 1) -> int:
 	if remaining != count:
 		changed.emit()
 	return remaining
+
+
+## Takes up to `count` items with this id, emptying the last stacks first. Returns how many were taken.
+func remove(id: StringName, count: int) -> int:
+	var taken := 0
+	for index in range(_slots.size() - 1, -1, -1):
+		if taken >= count:
+			break
+		var entry := _slots[index]
+		if entry.is_empty() or (entry.item as Item).id != id:
+			continue
+		var moved := mini(count - taken, int(entry.count))
+		taken += moved
+		entry.count = int(entry.count) - moved
+		if int(entry.count) <= 0:
+			_slots[index] = {}
+	if taken > 0:
+		changed.emit()
+	return taken
 
 
 ## Uses one item from the slot. Returns true when it was consumed.

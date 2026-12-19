@@ -6,11 +6,11 @@ extends SceneTree
 ## Exit 0 = pass. Each FAIL line names the broken behaviour.
 
 const SOLID := 1 | 16
-## World positions (bunker offset (58, 21) applied). Shelter glass spans y 254-268, Security bulkhead at (238, 261).
-const GLASS_INSIDE := Vector2(338, 241)
-const GLASS_OUTSIDE := Vector2(338, 282)
-const DOOR_INSIDE := Vector2(238, 238)
-const DOOR_OUTSIDE := Vector2(238, 286)
+## World positions. Shelter glass spans x 296-344 at y 413-427, Security bulkhead at (240, 420).
+const GLASS_INSIDE := Vector2(320, 400)
+const GLASS_OUTSIDE := Vector2(320, 441)
+const DOOR_INSIDE := Vector2(240, 397)
+const DOOR_OUTSIDE := Vector2(240, 445)
 
 var _main: Node
 var _player: CharacterBody2D
@@ -74,13 +74,13 @@ func _physics_process(_delta: float) -> bool:
 			if _player.health.health < 100.0 or _elapsed() == 240:
 				_check(_door.is_open, "bulkhead opened")
 				_check(is_equal_approx(_player.health.health, 50.0), "open bulkhead lets the specimen strike (health %.0f)" % _player.health.health)
-				_place(_specimen, Vector2(930, 138))
-				_place(_player, Vector2(150, 160))
+				_place(_specimen, Vector2(1100, 300))
+				_place(_player, Vector2(180, 320))
 				_start("rest_setup")
 		"rest_setup":
 			if _elapsed() == 100:
 				_check(is_equal_approx(_player.health.health, 50.0), "specimen moved away before a second strike")
-				_place(_player, Vector2(150, 160))
+				_place(_player, Vector2(180, 320))
 				if _door.is_open:
 					_door.interact()
 			if _elapsed() == 102:

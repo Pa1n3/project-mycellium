@@ -1,6 +1,7 @@
 extends Area2D
-## Maintenance exit lift. Needs the cure research and keycard (`unlocked`). Calling it is loud and starts a countdown;
-## when it arrives the doors open and stepping inside emits `boarded`.
+## Escape tunnel gate in the yard. Needs the cure research and keycard (`unlocked`). Unlocking it is loud and starts
+## a countdown; when the gate opens, stepping into the tunnel emits `boarded`. (Script kept as exit_lift: the
+## objective chain still speaks of call / arrive / board.)
 
 signal called
 signal arrived
@@ -32,9 +33,9 @@ func set_unlocked(on: bool) -> void:
 func get_interaction_prompt() -> String:
 	match lift_state:
 		LiftState.IDLE:
-			return "[E] Call the lift" if unlocked else "Lift locked: needs the cure research and a keycard"
+			return "[E] Unlock the tunnel gate" if unlocked else "Tunnel gate locked: needs the cure research and a keycard"
 		LiftState.CALLED:
-			return "Lift arriving in %ds" % ceili(arriving_in)
+			return "Gate opening in %ds" % ceili(arriving_in)
 	return ""
 
 

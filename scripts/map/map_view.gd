@@ -1,6 +1,7 @@
 extends Control
 ## Draws the player's map knowledge into this control's rect, north-up: discovered rooms tinted by danger, doors,
 ## the objective marker, the player, and expanding noise echoes. Undiscovered rooms stay black.
+## Only the floor the player is on is drawn; the floor name sits in the top-left corner.
 
 const MapKnowledge = preload("res://scripts/map/map_knowledge.gd")
 
@@ -23,6 +24,8 @@ var doors: Array[Node2D] = []
 var objective_position: Callable
 var line_scale: float = 1.0
 var _world: Rect2
+## Floor index (room `floor` meta) currently drawn: the player's floor.
+var current_floor: int = 0
 
 
 func configure(map_knowledge: MapKnowledge, map_player: Node2D, map_doors: Array[Node2D], objective: Callable) -> void:
@@ -30,12 +33,28 @@ func configure(map_knowledge: MapKnowledge, map_player: Node2D, map_doors: Array
 	player = map_player
 	doors = map_doors
 	objective_position = objective
+	_show_floor(current_floor)
+
+
+func _show_floor(floor_index: int) -> void:
+	current_floor = floor_index
 	_world = Rect2()
-	for room: Rect2 in knowledge.rooms.values():
+	for room_name: StringName in knowledge.rooms:
+		if int(knowledge.room_floors.get(room_name, 0)) != floor_index:
+			continue
+		var room: Rect2 = knowledge.rooms[room_name]
 		_world = room if _world.size == Vector2.ZERO else _world.merge(room)
 
 
+func _on_current_floor(point: Vector2) -> bool:
+	return knowledge.floor_at(point) == current_floor
+
+
 func _process(_delta: float) -> void:
+	if knowledge != null and is_instance_valid(player):
+		var floor_index := knowledge.floor_at(player.global_position)
+		if floor_index != MapKnowledge.NO_FLOOR and floor_index != current_floor:
+			_show_floor(floor_index)
 	if is_visible_in_tree():
 		queue_redraw()
 
@@ -64,7 +83,7 @@ func _draw() -> void:
 		return
 	var map_scale := _map_scale()
 	for room_name: StringName in knowledge.rooms:
-		if not knowledge.is_discovered(room_name):
+		if not knowledge.is_discovered(room_name) or int(knowledge.room_floors.get(room_name, 0)) != current_floor:
 			continue
 		var room: Rect2 = knowledge.rooms[room_name]
 		var rect := Rect2(_to_map(room.position), room.size * map_scale)
@@ -78,26 +97,32 @@ func _draw() -> void:
 				draw_rect(rect, YELLOW)
 		draw_rect(rect, OUTLINE, false, line_scale)
 	for door in doors:
-		if not is_instance_valid(door) or not _near_discovered(door.global_position):
+		if not is_instance_valid(door) or not _near_discovered(door.global_position) or not _on_current_floor(door.global_position):
 			continue
 		var center := _to_map(door.global_position)
 		var half := Vector2(42.0, 3.0) * map_scale + Vector2(1.0, 1.0)
 		draw_rect(Rect2(center - half, half * 2.0), DOOR_OPEN if door.is_open else DOOR_CLOSED)
 	if objective_position.is_valid():
 		var target: Variant = objective_position.call()
-		if target is Vector2 and knowledge.is_discovered(knowledge.room_at(target)):
+		if target is Vector2 and knowledge.is_discovered(knowledge.room_at(target)) and _on_current_floor(target):
 			var c := _to_map(target)
 			var r := 5.0 * line_scale
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), OBJECTIVE)
 	for print_mark: Dictionary in knowledge.footprints:
+		if not _on_current_floor(print_mark.origin):
+			continue
 		var fade := 1.0 - float(print_mark.age) / knowledge.footprint_seconds
 		draw_circle(_to_map(print_mark.origin), 2.2 * line_scale, Color(CREATURE, 0.9 * fade))
 	for echo: Dictionary in knowledge.echoes:
+		if not _on_current_floor(echo.origin):
+			continue
 		var t := float(echo.age) / knowledge.noise_echo_seconds
 		var radius := float(echo.radius) * map_scale * clampf(t * 1.4, 0.05, 1.0)
 		var color := Color(CREATURE if echo.get("creature", false) else ECHO, 0.75 * (1.0 - t))
 		draw_arc(_to_map(echo.origin), radius, 0.0, TAU, 40, color, line_scale, true)
-	if is_instance_valid(player):
+	draw_string(ThemeDB.fallback_font, Vector2(6.0, 6.0 + 11.0 * line_scale), knowledge.floor_name(current_floor),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * line_scale), OUTLINE)
+	if is_instance_valid(player) and _on_current_floor(player.global_position):
 		var p := _to_map(player.global_position)
 		var light := player.get_node_or_null("Flashlight") as Node2D
 		var facing := Vector2.RIGHT.rotated(light.rotation) if light != null else Vector2.UP

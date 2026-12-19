@@ -10,6 +10,7 @@ var _hint: Label
 var _feedback: Label
 var _fear: Label
 var _mode: Label
+var _weapon: Label
 var _buttons: HBoxContainer
 
 
@@ -43,6 +44,21 @@ func _ready() -> void:
 	_mode.add_theme_color_override("font_color", Color(0.76, 0.84, 0.84))
 	_mode.add_theme_font_size_override("font_size", 13)
 	update_mode(false)
+
+	_weapon = Label.new()
+	_weapon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(_weapon)
+	_weapon.anchor_left = 1.0
+	_weapon.anchor_right = 1.0
+	_weapon.anchor_top = 1.0
+	_weapon.anchor_bottom = 1.0
+	_weapon.offset_left = -324.0
+	_weapon.offset_right = -24.0
+	_weapon.offset_top = -48.0
+	_weapon.offset_bottom = -20.0
+	_weapon.add_theme_color_override("font_color", Color(0.93, 0.88, 0.77))
+	_weapon.add_theme_font_size_override("font_size", 16)
 
 	_frame = PanelContainer.new()
 	root.add_child(_frame)
@@ -108,13 +124,17 @@ func hide_target() -> void:
 	_frame.hide()
 
 
-func update_target(target_name: String, selected: int, target_visible: bool, hint: String, cooldown: float, feedback: String) -> void:
+func update_target(target_name: String, selected: int, target_visible: bool, hint: String, status: String, feedback: String) -> void:
 	_title.text = "%s    %s" % [target_name,"LOCKED" if target_visible else "SIGNAL LOST"]
 	for index in range(_buttons.get_child_count()):
 		(_buttons.get_child(index) as Button).set_pressed_no_signal(index == selected)
 	_hint.text = hint
-	var recovery := "Recovery %.1fs" % cooldown if cooldown > 0.0 else "Ready"
-	_feedback.text = "%s   ·   %s" % [feedback, recovery] if not feedback.is_empty() else recovery
+	_feedback.text = "%s   ·   %s" % [feedback, status] if not feedback.is_empty() else status
+
+
+## Ammo readout in the bottom-right corner; empty text while unarmed.
+func update_weapon(text: String) -> void:
+	_weapon.text = text
 
 
 func update_mode(lock_mode: bool) -> void:

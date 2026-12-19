@@ -14,6 +14,7 @@ const Navigation = preload("res://scripts/predators/bunker_navigation.gd")
 const Anatomy = preload("res://scripts/combat/combat_anatomy.gd")
 const Target = preload("res://scripts/combat/combat_target.gd")
 const Memory = preload("res://scripts/predators/predator_memory.gd")
+const StimulusBus = preload("res://scripts/core/stimulus_bus.gd")
 const SIGHT_BLOCKERS := 1
 const CONTACT_BLOCKERS := 1 | 16
 const SLEEP_SLICE := 0.5
@@ -85,6 +86,17 @@ var _unshaded_material: CanvasItemMaterial
 var _caught := false
 var _strike_recovery: float = 0.0
 var _until_step: float = 0.0
+var _player_health: Node
+var _player_combat: Node
+## Light level at which the silhouette is drawn at full strength; dimmer light fades it toward SILHOUETTE_MIN_ALPHA.
+const SILHOUETTE_FULL_LIGHT := 0.35
+const SILHOUETTE_MIN_ALPHA := 0.35
+## Matches CombatVisibility.LIGHT_THRESHOLD: below it the player cannot see (or target) the specimen.
+const SILHOUETTE_LIGHT_THRESHOLD := 0.025
+## Cached walkable distance to the bleeding player; recomputed only when either end changes cell or doors change.
+var _scent_from_cell := Vector2.INF
+var _scent_to_cell := Vector2.INF
+var _scent_path_length: float = INF
 var sleep_simulating := false
 var sleep_interrupted := false
 var _logical_position := Vector2.ZERO
@@ -106,6 +118,9 @@ var _shelter_door: Area2D
 func configure(player: CharacterBody2D, bunker: Node2D, walls: Node2D,
 		doors: Array[Node], patrol: Array[Vector2], clock: Callable) -> void:
 	_player = player
+	_player_health = player.get_node_or_null("Health")
+	_player_combat = player.get_node_or_null("CombatController")
+	StimulusBus.listen(_on_stimulus)
 	combat_anatomy.defeated.connect(_on_combat_defeated)
 	_clock = clock
 	_memory.half_life_minutes = memory_half_life_minutes
@@ -122,6 +137,19 @@ func configure(player: CharacterBody2D, bunker: Node2D, walls: Node2D,
 
 func navigation_changed() -> void:
 	_route_dirty = true
+	_scent_from_cell = Vector2.INF
+
+
+## Stimulus bus listener. Sounds, weakened by walls and closed doors on the way, go to `hear_noise`; its own sounds
+## are ignored.
+func _on_stimulus(type: StringName, origin: Vector2, strength: float, source: Node) -> void:
+	if source == self:
+		return
+	if type == StimulusBus.SOUND:
+		var perceived := StimulusBus.perceived_strength(get_world_2d().direct_space_state, origin, global_position,
+			strength, [get_rid()])
+		if perceived > 0.0:
+			hear_noise(origin, perceived)
 
 
 func hear_noise(origin: Vector2, radius: float) -> void:
@@ -155,6 +183,7 @@ func hear_noise(origin: Vector2, radius: float) -> void:
 func _physics_process(delta: float) -> void:
 	if sleep_simulating or not is_instance_valid(_player) or _caught or combat_anatomy.is_defeated():
 		return
+	_update_silhouette()
 	if _strike_recovery > 0.0:
 		_strike_recovery = maxf(0.0, _strike_recovery - delta)
 		velocity = Vector2.ZERO
@@ -213,9 +242,6 @@ func _update_behavior_timers(delta: float) -> void:
 func _observe_player() -> void:
 	var was_sensed := player_sensed
 	var offset := _player.global_position - logical_position()
-	# Whether the player could see the specimen's silhouette; it has no bearing on the specimen's own senses.
-	_silhouette_has_sight = _line_clear(_player.global_position)
-	_silhouette.visible = not sleep_simulating and (_reveal_override or _silhouette_has_sight)
 	player_sensed = _smells_player()
 	if not player_sensed:
 		return
@@ -244,16 +270,28 @@ func _smells_player() -> bool:
 	var distance := from.distance_to(to)
 	if distance <= smell_radius * factor and _line_clear(to, CONTACT_BLOCKERS):
 		return true
-	var health: Node = _player.get_node_or_null("Health")
-	if health == null or not health.is_bleeding() or distance > bleed_smell_radius * factor:
+	if _player_health == null or not _player_health.is_bleeding() or distance > bleed_smell_radius * factor:
 		return false
+	return _scent_path_length_to(from, to) <= bleed_smell_radius * factor
+
+
+## Walkable distance between two points (INF when unreachable), cached per NOISE_POSITION_GRID cell pair.
+func _scent_path_length_to(from: Vector2, to: Vector2) -> float:
+	var from_cell := (from / NOISE_POSITION_GRID).floor()
+	var to_cell := (to / NOISE_POSITION_GRID).floor()
+	if from_cell == _scent_from_cell and to_cell == _scent_to_cell:
+		return _scent_path_length
+	_scent_from_cell = from_cell
+	_scent_to_cell = to_cell
+	_scent_path_length = INF
 	var path := _navigation.path_between(from, to, Callable())
 	if path.is_empty() or path[-1].distance_to(to) > 30.0:
-		return false
+		return INF
 	var length := from.distance_to(path[0])
 	for i in range(1, path.size()):
 		length += path[i - 1].distance_to(path[i])
-	return length <= bleed_smell_radius * factor
+	_scent_path_length = length
+	return length
 
 
 ## The sensory organs region dulls smell and hearing while impaired.
@@ -556,7 +594,7 @@ func finish_sleep_simulation() -> void:
 	sleep_simulating = false
 	_detection_in = 0.0
 	# Logical movement already advanced the shared route and waypoint index.
-	_silhouette.visible = _reveal_override or _line_clear(_player.global_position)
+	_update_silhouette()
 
 
 func _on_catch_body_entered(body: Node2D) -> void:
@@ -617,6 +655,22 @@ func _on_combat_defeated() -> void:
 	set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 
 
+## Draws the silhouette when the player has a clear line to the specimen and it stands in light (lamps or the
+## flashlight), using the same light rule as targeting, so what you see is what you can shoot. Dim light fades it.
+## It has no bearing on the specimen's own senses.
+func _update_silhouette() -> void:
+	if sleep_simulating:
+		_silhouette.visible = false
+		return
+	_silhouette_has_sight = _line_clear(_player.global_position)
+	var light := 1.0
+	if not _reveal_override and _player_combat != null and _player_combat.has_method("light_level_at"):
+		light = _player_combat.light_level_at(global_position)
+	_silhouette.visible = _reveal_override or (_silhouette_has_sight and light >= SILHOUETTE_LIGHT_THRESHOLD)
+	_silhouette.modulate.a = 1.0 if _reveal_override else lerpf(SILHOUETTE_MIN_ALPHA, 1.0,
+		clampf(light / SILHOUETTE_FULL_LIGHT, 0.0, 1.0))
+
+
 func set_reveal_override(enabled: bool) -> void:
 	if enabled and _unshaded_material == null:
 		_unshaded_material = CanvasItemMaterial.new()
@@ -624,7 +678,10 @@ func set_reveal_override(enabled: bool) -> void:
 	_reveal_override = enabled
 	combat_target.reveal_override = enabled
 	_silhouette.material = _unshaded_material if enabled else _normal_material
-	_silhouette.visible = not sleep_simulating and (enabled or _silhouette_has_sight)
+	if is_instance_valid(_player):
+		_update_silhouette()
+	else:
+		_silhouette.visible = not sleep_simulating and enabled
 
 
 func set_debug_enabled(enabled: bool) -> void:

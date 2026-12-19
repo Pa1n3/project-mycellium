@@ -5,6 +5,7 @@ const ObjectiveTracker = preload("res://scripts/main/objective_tracker.gd")
 const EndScreen = preload("res://scripts/ui/end_screen.gd")
 const MapKnowledge = preload("res://scripts/map/map_knowledge.gd")
 const MapOverlay = preload("res://scripts/map/map_overlay.gd")
+const StimulusBus = preload("res://scripts/core/stimulus_bus.gd")
 
 var map_knowledge: MapKnowledge
 var map_overlay: MapOverlay
@@ -18,6 +19,10 @@ var _items_used: int = 0
 var _debug_enabled := false
 var _reveal_bunker := false
 var _state_history := PackedStringArray(["PATROL"])
+var _transferring := false
+var _transfer_fade: ColorRect
+## Seconds for each half of the floor-change fade (out, then in).
+const TRANSFER_FADE_SECONDS := 0.35
 
 @onready var _ambient: CanvasModulate = $Ambient
 @onready var _player: CharacterBody2D = $Player
@@ -56,6 +61,9 @@ func _ready() -> void:
 		if child.has_signal("bulkhead_changed"):
 			doors.append(child)
 			child.connect("bulkhead_changed", _on_bulkhead_changed)
+		elif child.has_signal("transfer_requested"):
+			child.connect("transfer_requested", _on_transfer_requested)
+	_build_transfer_fade()
 	for predator_name: String in PREDATOR_PATROLS:
 		var predator := get_node_or_null(predator_name) as CharacterBody2D
 		if predator == null:
@@ -65,7 +73,6 @@ func _ready() -> void:
 			patrol.append(marker.global_position)
 		predator.configure(_player, _bunker, _bunker.get_node("Walls"), doors, patrol,
 			func() -> float: return _survival.elapsed_minutes)
-		_player.connect("noise_emitted", predator.hear_noise)
 		predator.caught.connect(_on_caught)
 		predator.struck_player.connect(_on_specimen_struck.bind(predator))
 		predators.append(predator)
@@ -76,6 +83,7 @@ func _ready() -> void:
 	_player.combat.configure(self)
 	for pickup in get_tree().get_nodes_in_group("item_pickups"):
 		pickup.connect("collect_requested", _on_pickup_requested)
+	_player.connect("noise_emitted", _on_player_noise)
 	_build_map(doors)
 	_player.health.damaged.connect(_on_player_damaged)
 	_player.inventory.item_used.connect(func(_item: Resource) -> void: _items_used += 1)
@@ -132,10 +140,56 @@ func _on_bulkhead_changed(origin: Vector2, radius: float) -> void:
 	map_knowledge.add_noise(origin, radius)
 	for predator in predators:
 		predator.navigation_changed()
-		predator.hear_noise(origin, radius)
+	StimulusBus.emit_stimulus(StimulusBus.SOUND, origin, radius, null)
+
+
+func _build_transfer_fade() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "TransferFade"
+	layer.layer = 9
+	add_child(layer)
+	_transfer_fade = ColorRect.new()
+	_transfer_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transfer_fade.color = Color(0, 0, 0, 0)
+	layer.add_child(_transfer_fade)
+	_transfer_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func is_transferring() -> bool:
+	return _transferring
+
+
+## Elevator or stairs: fade out, move the player to the other floor, fade in. Predators stay on their own floor.
+func _on_transfer_requested(arrival: Vector2) -> void:
+	if _transferring or _game_over:
+		return
+	_transferring = true
+	_player.set_controls_locked(true)
+	var tween := create_tween()
+	tween.tween_property(_transfer_fade, "color:a", 1.0, TRANSFER_FADE_SECONDS)
+	tween.tween_callback(_place_player_after_transfer.bind(arrival))
+	tween.tween_interval(0.2)
+	tween.tween_property(_transfer_fade, "color:a", 0.0, TRANSFER_FADE_SECONDS)
+	tween.tween_callback(_finish_transfer)
+
+
+func _place_player_after_transfer(arrival: Vector2) -> void:
+	_player.global_position = arrival
+	_player.velocity = Vector2.ZERO
+	_player.reset_physics_interpolation()
+
+
+func _finish_transfer() -> void:
+	_transferring = false
+	if not _game_over:
+		_player.set_controls_locked(false)
 
 
 func _on_pickup_requested(pickup: Area2D) -> void:
+	if pickup.item.weapon != null:
+		_player.combat.equip(pickup.item.weapon)
+		pickup.set_remaining(0)
+		return
 	var leftover: int = _player.inventory.add(pickup.item, pickup.count)
 	if leftover == pickup.count:
 		_player.inventory_panel.show_feedback("Bag full")
@@ -158,13 +212,17 @@ func _build_map(doors: Array[Node]) -> void:
 	map_overlay.configure(map_knowledge, _player, door_nodes, objectives.objective_position)
 	_player.connect("noise_emitted", map_knowledge.add_noise)
 	for predator in predators:
-		predator.footstep.connect(func(origin: Vector2, radius: float) -> void: map_knowledge.add_creature_step(origin, radius))
+		predator.footstep.connect(map_knowledge.add_creature_step)
 
 
 func _on_objective_noise(origin: Vector2, radius: float) -> void:
 	map_knowledge.add_noise(origin, radius)
-	for predator in predators:
-		predator.hear_noise(origin, radius)
+	StimulusBus.emit_stimulus(StimulusBus.SOUND, origin, radius, null)
+
+
+## Player footsteps reach predators through the shared stimulus bus.
+func _on_player_noise(origin: Vector2, radius: float) -> void:
+	StimulusBus.emit_stimulus(StimulusBus.SOUND, origin, radius, _player)
 
 
 func _on_player_damaged(_amount: float, _remaining: float) -> void:

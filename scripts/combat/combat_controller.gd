@@ -1,6 +1,7 @@
 extends Node2D
 
-const Profile = preload("res://scripts/combat/combat_profile.gd")
+const Weapon = preload("res://scripts/combat/weapon_definition.gd")
+const WorldUnits = preload("res://scripts/core/world_units.gd")
 const Target = preload("res://scripts/combat/combat_target.gd")
 const Condition = preload("res://scripts/combat/character_condition.gd")
 const Resolver = preload("res://scripts/combat/combat_resolver.gd")
@@ -13,7 +14,6 @@ const REGION_ACTIONS := [&"region_1", &"region_2", &"region_3", &"region_4"]
 ## DEFAULT: click a creature to lock. LOCK: auto-lock the nearest visible creature; aim the mouse toward another to switch.
 enum TargetingMode { DEFAULT, LOCK }
 
-@export var profile: Profile = Profile.new()
 @export var acquisition_range := 318.0
 @export var lock_range := 365.0
 @export var concealment_grace_seconds := 0.8
@@ -26,6 +26,11 @@ enum TargetingMode { DEFAULT, LOCK }
 
 var targeting_mode: TargetingMode = TargetingMode.DEFAULT
 
+## Equipped weapon, or null while unarmed. Unarmed, the player can still lock a creature to observe it.
+var weapon: Weapon
+## Rounds in the magazine.
+var loaded: int = 0
+var reload_remaining: float = 0.0
 var target: Target
 var selected_region := 0
 var cooldown := 0.0
@@ -71,6 +76,53 @@ func _ready() -> void:
 
 func configure(root: Node) -> void:
 	_visibility.configure(_player, root)
+
+
+## Equips a weapon with a full magazine.
+func equip(new_weapon: Weapon) -> void:
+	weapon = new_weapon
+	loaded = weapon.magazine_size
+	reload_remaining = 0.0
+	cooldown = 0.0
+
+
+func is_reloading() -> bool:
+	return reload_remaining > 0.0
+
+
+func spare_rounds() -> int:
+	return _player.inventory.count_of(weapon.ammo_id) if weapon != null else 0
+
+
+## Starts a reload. Rounds move from the bag to the magazine when it finishes, so cancelling one costs nothing.
+func start_reload() -> void:
+	if weapon != null and not is_reloading() and loaded < weapon.magazine_size and spare_rounds() > 0:
+		reload_remaining = weapon.reload_seconds
+
+
+func weapon_label() -> String:
+	return "%s  %d/%d  +%d" % [weapon.display_name, loaded, weapon.magazine_size, spare_rounds()] if weapon != null else ""
+
+
+func weapon_status() -> String:
+	if weapon == null:
+		return "Unarmed"
+	if is_reloading():
+		return "Reloading %.1fs" % reload_remaining
+	if loaded <= 0:
+		return "Empty, R to reload" if spare_rounds() > 0 else "Out of rounds"
+	return "Recovery %.1fs" % cooldown if cooldown > 0.0 else "Ready"
+
+
+func _tick_reload(delta: float) -> void:
+	if not is_reloading():
+		return
+	if _player.controls_locked():
+		reload_remaining = 0.0
+		return
+	reload_remaining = maxf(0.0, reload_remaining - delta)
+	if not is_reloading():
+		loaded += _player.inventory.remove(weapon.ammo_id, weapon.magazine_size - loaded)
 
 
 func has_lock() -> bool:
@@ -134,6 +186,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_lock_mode"):
 		toggle_targeting_mode()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("reload"):
+		start_reload()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_journal"):
 		journal.toggle()
 		get_viewport().set_input_as_handled()
@@ -163,6 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
+	_tick_reload(delta)
 	_trace_remaining = maxf(0.0, _trace_remaining - delta)
 	_feedback_remaining = maxf(0.0, _feedback_remaining - delta)
 	if _player.controls_locked() or not is_instance_valid(target) or not target.can_be_targeted():
@@ -184,6 +240,7 @@ func _physics_process(delta: float) -> void:
 	if not _clicks.is_empty() and not _player.controls_locked():
 		_handle_world_click(_clicks.pop_front())
 	_hud.update_fear(condition.fear)
+	_hud.update_weapon("%s%s" % [weapon_label(), "   Reloading" if is_reloading() else ""])
 	if has_lock():
 		_focus_camera()
 		_update_hud()
@@ -285,15 +342,22 @@ func can_perceive(node: Node2D) -> bool:
 	return candidate != null and candidate.can_be_targeted() and _can_see(candidate)
 
 
+## Light level at a world point, as targeting judges it (0 in darkness). Predators use it to show their silhouette.
+func light_level_at(point: Vector2) -> float:
+	return _visibility.light_level(point)
+
+
 func _can_see(candidate: Target) -> bool:
 	return candidate.presentation_visible() and _visibility.can_see(candidate.global_position, candidate.reveal_override)
 
 
 func _attack() -> void:
+	if weapon == null or is_reloading() or loaded <= 0:
+		return
 	var target_position := target.global_position
 	var region := target.anatomy.regions[selected_region]
 	var target_seen := _can_see(target)
-	last_result = _resolver.resolve(condition, profile, target, region,
+	last_result = _resolver.resolve(condition, weapon, target, region,
 		_player.global_position.distance_to(target_position), target_seen,
 		_visibility.clear_attack(target_position), cooldown, _rng)
 	_feedback = last_result.reason
@@ -301,10 +365,12 @@ func _attack() -> void:
 	if not last_result.accepted:
 		return
 	cooldown = last_result.recovery
+	loaded -= 1
 	_trace_remaining = 0.10
 	_trace_target = target_position
 	if last_result.hit:
 		bestiary.confirm(target.species_id, region.id)
+	_player.noise_emitted.emit(_player.global_position, WorldUnits.tiles(weapon.noise_tiles))
 	if not target.can_be_targeted():
 		cancel_target()
 
@@ -312,7 +378,7 @@ func _attack() -> void:
 func _update_hud() -> void:
 	var region := target.anatomy.regions[selected_region]
 	_hud.update_target(target.display_name, selected_region, _visible,
-		bestiary.knowledge(target.species_id, region), cooldown,
+		bestiary.knowledge(target.species_id, region), weapon_status(),
 		_feedback if _feedback_remaining > 0.0 else "")
 
 
@@ -331,4 +397,4 @@ func _draw() -> void:
 	if _visible:
 		draw_arc(to_local(_marker_point), 21.0, 0.0, TAU, 28, Color(0.97, 0.75, 0.40, 0.90), 1.2, true)
 	if _trace_remaining > 0.0:
-		draw_line(Vector2.ZERO, to_local(_trace_target), Color(0.48, 0.86, 0.91, _trace_remaining * 7.0), 1.5, true)
+		draw_line(Vector2.ZERO, to_local(_trace_target), Color(1.0, 0.86, 0.55, _trace_remaining * 7.0), 1.5, true)
