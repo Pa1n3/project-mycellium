@@ -3,9 +3,11 @@ extends Node2D
 ## (south) with a sleeping Specimen in the corridor behind it, and wall lamps. Wires the player, the Lunger and the
 ## Specimen the way the encounter does, on a local game clock (1 game minute per second, like Survival).
 ## Keys: F3 toggles the debug overlay (state, last known position, planned dash line, leash), G toggles god mode
-## (hits still push but take no health; on by default here), R restarts.
+## (hits still push but take no health; on by default here), Backspace restarts (R reloads the pistol).
 
 const StimulusBus = preload("res://scripts/core/stimulus_bus.gd")
+const PISTOL = preload("res://resources/weapons/pistol.tres")
+const ROUNDS = preload("res://resources/items/pistol_rounds.tres")
 
 var clock_minutes: float = 0.0
 var doors: Array[Node] = []
@@ -24,6 +26,8 @@ func _ready() -> void:
 			child.connect("bulkhead_changed", _on_bulkhead_changed)
 	var clock := func() -> float: return clock_minutes
 	player.combat.configure(self)
+	player.combat.equip(PISTOL)
+	player.inventory.add(ROUNDS, 48)
 	player.combat.condition.configure(func() -> float: return 0.0, clock, func() -> bool: return false, _threatened)
 	player.connect("noise_emitted", _on_player_noise)
 	player.health.died.connect(_on_player_died)
@@ -87,6 +91,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_G:
 		player.health.set_god_mode(not player.health.god_mode)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("restart_encounter"):
+	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_BACKSPACE:
 		get_tree().reload_current_scene()
 		get_viewport().set_input_as_handled()

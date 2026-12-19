@@ -22,7 +22,7 @@ Wall visuals and collision share the same axis-aligned footprints. The Camera2D 
 | W, A, S, D | `move_up`, `move_left`, `move_down`, `move_right` |
 | Shift | `sprint` |
 | F3 | `predator_debug` |
-| R | `restart_encounter` after contact |
+| R | `reload`; `restart_encounter` after the run ends |
 | E | `interact` |
 | Tab | `toggle_lock_mode` (Default ↔ Lock aim mode) |
 | Mouse wheel | `region_next` / `region_previous` while locked |
@@ -63,7 +63,7 @@ Objective noise goes through the same predator hearing as footsteps, so the pred
 
 ## Inventory, battery, and healing
 
-Items are `ItemDefinition` resources (`scripts/inventory/item_definition.gd`) stored in `resources/items/`: `battery.tres` (stack 4, restores 100% charge) and `medkit.tres` (stack 3, restores 50 health). The player's `Inventory` node holds six stack slots and uses the player's `apply_item()` through its `applier` Callable, so an item is consumed only when its effect applied; a medkit at full health or a battery at full charge is kept. `InventoryPanel` (I) shows a Main section for carried gear (flashlight state and charge, pulse emitter recovery) and a Bag grid where clicking a stack uses it. The panel and the bestiary journal never pause the tree.
+Items are `ItemDefinition` resources (`scripts/inventory/item_definition.gd`) stored in `resources/items/`: `battery.tres` (stack 4, restores 100% charge) and `medkit.tres` (stack 3, restores 50 health). The player's `Inventory` node holds six stack slots and uses the player's `apply_item()` through its `applier` Callable, so an item is consumed only when its effect applied; a medkit at full health or a battery at full charge is kept. `InventoryPanel` (I) shows a Main section for carried gear (flashlight state and charge, weapon, rounds and status) and a Bag grid where clicking a stack uses it. The panel and the bestiary journal never pause the tree.
 
 `FlashlightBattery` drains only the main beam: 100% lasts `full_charge_seconds` (180) of use. At or below 20% the beam dims to 60% energy and flickers; at 0% it switches off and F cannot turn it back on until a battery is used. The radial spill light needs no battery. Combat visibility samples the beam's current energy, so a weak or dead flashlight also weakens target acquisition.
 
@@ -89,7 +89,14 @@ F3 toggles an on-screen history of the last five states and local world overlays
 
 ## Shared core: stimulus bus, world units, state machine
 
-`scripts/core/stimulus_bus.gd` is a static, process-wide bus (no autoload, so test rooms and headless tests get it too). Emitters call `StimulusBus.emit_stimulus(type, position, strength, source)`; perceivers call `StimulusBus.listen(callable)` once and filter by type, distance and line of sight themselves. Types: `SOUND` (strength = audible radius in px) and `LIGHT` (strength = visible radius in px; reserved for the light aura). The encounter emits player footsteps, objective props and bulkhead changes as `SOUND`; the minimap still gets them directly. The Specimen listens and routes `SOUND` to `hear_noise`, ignoring its own. The Lunger emits a `SOUND` on every dash and impact, and a broken barricade emits one.
+`scripts/core/stimulus_bus.gd` is a static, process-wide bus (no autoload, so test rooms and headless tests get it too). Emitters call `StimulusBus.emit_stimulus(type, position, strength, source)`; perceivers call `StimulusBus.listen(callable)` once and filter by type, distance and line of sight themselves. Types: `SOUND` (strength = audible radius in px) and `LIGHT` (strength = visible radius in px; reserved for the light aura).
+
+Walls and doors muffle every stimulus by one rule (`StimulusBus.perceived_strength`, tuned in `resources/core/stimulus_muffling.tres`). Rays walk the straight line from source to listener on layers 1 and 16:
+- each closed door, welded door or standing barricade multiplies strength by 0.6;
+- each wall or glass pane multiplies it by 0.4;
+- more than 2 walls and the stimulus is not perceived at all.
+
+Open doors and creature bodies don't count. The listener then applies its own range check to the weakened strength. In practice, footsteps and crouch movement stop at a wall, while loud sounds (objective props, Lunger dashes and impacts) carry into the next room, weakened. There is no sound pathfinding. Known limit: where two wall polygons overlap at a corner, the line can count them as two walls. The Specimen and the Lunger both apply it. The player's minimap hearing of creature steps keeps its own rule. The encounter emits player footsteps, objective props and bulkhead changes as `SOUND`; the minimap still gets them directly. The Specimen listens and routes `SOUND` to `hear_noise`, ignoring its own. The Lunger emits a `SOUND` on every dash and impact, and a broken barricade emits one.
 
 `scripts/core/world_units.gd` holds `TILE` (32 px), the design unit enemy tuning is written in; convert with `WorldUnits.tiles(n)`. The bunker has no TileMap.
 
@@ -103,7 +110,7 @@ Scene `scenes/predators/lunger.tscn`, body script `scripts/predators/lunger/lung
 
 - States: Idle, Alert, Windup, Dash, Reaim, Recovery, Stunned, Cooldown, Return. A combo is Windup, then Dash and Reaim alternating, up to `dashes_per_combo` (currently 2), then Recovery and Cooldown.
 - Senses: sight within `sight_tiles` (7) with a clear opaque line (glass does not block), and `SOUND` stimuli at least `loud_sound_min_tiles` (5) loud within `hearing_tiles` (8), so sprinting draws it and walking does not. Heard sounds only send it to investigate.
-- Tells: the windup (1.2 s) swells the body and shows a glow. `reaim_seconds` is 0 by design choice, so the three dashes chain back to back and the windup is the only tell; each dash aims at the player when it starts. A non-zero value restores a twitching pause between dashes. Aim tracks the player's current position, no prediction, and locks `aim_lock_lead_seconds` (0.2 s) before the tell ends, so a player stepping sideways at walk speed after the tell is always clear of the line.
+- Tells: the windup (1.2 s) swells the body and shows a glow; the dashes chain with no pause (`reaim_seconds` 0, a design decision), so the windup is the only tell; a re-aim pause above 0 twitches toward the new direction. Aim tracks the player's current position, no prediction, and locks `aim_lock_lead_seconds` (0.2 s) before the tell ends, so a player stepping sideways at walk speed after the tell is always clear of the line.
 - Dash: `dash_tiles` (4) in `dash_seconds` (0.15, about 850 px/s), moved with `move_and_collide`, which sweeps the body shape and never passes through walls, doors or glass. The debug dash line comes from a shape cast (`free_distance`). Touching the player emits `struck_player(25, knockback)` and ends the combo in Recovery (at most one hit per combo). Touching a wall, door, glass or barricade ends the combo in Stunned (1.5 s); a barricade also gets `take_dash_hit()`.
 - Recovery (3 s) slumps the body and sets `damage_multiplier` to 1.5. Cooldown (4 s) follows Recovery and Stunned; the body dims and pulses slowly to show it is spent.
 - Leash: in Alert or Cooldown beyond `leash_tiles` (12) from home it returns home, and re-engages only when the player is inside the leash area.
@@ -119,7 +126,7 @@ The Lunger is not placed in the main bunker yet; it lives in its test room.
 
 ## Test rooms
 
-`scenes/test_rooms/` holds isolated rooms per enemy. Each one wires the player, enemies and clock like the encounter, on a local game clock (1 game minute per second). `lunger_test_room.tscn` is generated by `tools/gen_lunger_test_room.py`: a 24 x 16 tile room with two pillars, a barricaded closet, a welded bulkhead and a patrolling Specimen behind it to prove noise reaches other predators. R restarts, F3 toggles the debug overlay. `tests/test_lunger.gd` runs the acceptance checks there.
+`scenes/test_rooms/` holds isolated rooms per enemy. Each one wires the player, enemies and clock like the encounter, on a local game clock (1 game minute per second). `lunger_test_room.tscn` is generated by `tools/gen_lunger_test_room.py`: a 24 x 16 tile room with two pillars, a barricaded closet, a welded bulkhead and a patrolling Specimen behind it to prove noise reaches other predators. Backspace restarts, F3 toggles the debug overlay. `tests/test_lunger.gd` runs the acceptance checks there.
 
 ## Lighting and visibility
 
@@ -153,6 +160,8 @@ The player owns a CombatController, CharacterCondition, and CombatHUD. LMB locks
 
 CombatTarget advertises a creature's anatomy and lifetime. CombatRegion resources define names, difficulty, effects, duration, injury, and discovery text. CombatAnatomy owns health and effect deadlines in world minutes. Specimen 01 reads them in awake and abstract movement and perception. Forelimb impairment is stored for later combat behavior. Torso injury persists across sleep and defeat stops the specimen in both modes.
 
-CombatVisibility checks target presentation, opaque geometry, and the light level at the target center. The attack ray also blocks on glass. CombatResolver validates range, visibility, obstruction, and recovery before rolling. Accuracy is base plus proficiency minus fear, authoritative fatigue, region difficulty, movement, and distance penalties, then clamped by CombatProfile. Default shot recovery is 0.35 seconds before the fear modifier. Fear rises with nearby danger or pursuit and settles when safe.
+CombatVisibility checks target presentation, opaque geometry, and the light level at the target center. The attack ray also blocks on glass. CombatResolver validates range, visibility, obstruction, and recovery before rolling. Accuracy is base plus proficiency minus fear, authoritative fatigue, region difficulty, movement, and distance penalties, then clamped by the weapon's profile. Fear rises with nearby danger or pursuit and settles when safe.
+
+The player starts unarmed and can still lock a creature to observe it. `WeaponDefinition` (`scripts/combat/weapon_definition.gd`) extends CombatProfile with magazine size, reload time, ammo item id and shot noise; instances live in `resources/weapons/`. An `ItemDefinition` with `weapon` set is equipped on pickup with a full magazine and takes no bag slot. `pistol.tres`: 8 rounds, 1.8 s reload, 0.8 s recovery before the fear modifier, 0.67x region injury (six torso or sac hits), and a suppressed shot heard within 8 tiles, sent through the player's `noise_emitted`. R starts a reload; `pistol_rounds` leave the bag when it finishes, and locked controls (rest, floor change) cancel it. The pistol is in the Security Office, with 8 rounds each in Supply Storage and the Maintenance Workshop. The Lunger test room starts armed.
 
 The session bestiary starts unknown. Visual lock records observation, and a successful hit confirms only that region's effect. CombatHUD displays the current selection, discovered information, recovery, and feedback. F3 adds accuracy factors and active impairments. Sleep cancels lock, and the game clock still advances injury timers.

@@ -90,7 +90,7 @@ def main() -> None:
     node("Text", "Label", "Help", "offset_left = 24.0", "offset_top = 80.0", "offset_right = 640.0",
          "offset_bottom = 160.0", "theme_override_font_sizes/font_size = 13",
          "modulate = Color(0.9, 0.88, 0.8, 0.85)",
-         'text = "LUNGER TEST ROOM   F3 debug overlay   G god mode (on)   R restart\\n'
+         'text = "LUNGER TEST ROOM   F3 debug overlay   G god mode (on)   R reload   Backspace restart\\n'
          'Sidestep at a right angle after each tell. Bait dashes into the pillars (stun), the barricade (north,'
          ' 2 dashes) and the welded door (south)."')
 

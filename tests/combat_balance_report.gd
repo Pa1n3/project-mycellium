@@ -1,10 +1,11 @@
 extends SceneTree
 ## Combat Alpha C0.02 balance report.
 ## Run: & "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/combat_balance_report.gd
-## Uses the live CombatProfile defaults, CombatResolver.accuracy() and Specimen 01's region resources.
-## Pursuit model: straight-line approach, no walls, fear rises at the threatened rate, one shot per recovery.
+## Uses the pistol (resources/weapons/pistol.tres), with magazine and reloads but unlimited spare rounds, CombatResolver.accuracy() and Specimen 01's region resources.
+## Pursuit model: straight-line approach, no walls, fear rises at the threatened rate, one shot per recovery,
+## a reload when the magazine is empty.
 
-const Profile = preload("res://scripts/combat/combat_profile.gd")
+const Weapon = preload("res://scripts/combat/weapon_definition.gd")
 const Condition = preload("res://scripts/combat/character_condition.gd")
 const Resolver = preload("res://scripts/combat/combat_resolver.gd")
 const Anatomy = preload("res://scripts/combat/combat_anatomy.gd")
@@ -19,7 +20,7 @@ const LOCKED_PLAYER_SPEED := 190.0 * 0.68
 const LOCK_RANGE := 365.0
 const HEALTH := 108.0
 
-var _profile: Profile = Profile.new()
+var _profile: Weapon = preload("res://resources/weapons/pistol.tres")
 var _resolver: Resolver = Resolver.new()
 var _regions: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -90,8 +91,10 @@ func _simulate(start_distance: float, start_fear: float, fatigue: float, retreat
 			var region: Region = _regions[&"legs"] if legs_first and not slowed else _regions[&"torso"]
 			shots += 1
 			if _rng.randf() < _hit_chance(condition, region, distance, speed):
-				anatomy.apply_hit(region, time)
+				anatomy.apply_hit(region, time, _profile.damage_multiplier)
 			cooldown = _profile.recovery_seconds * (1.0 + condition.fear * 0.01 * _profile.fear_recovery)
+			if shots % _profile.magazine_size == 0:
+				cooldown = maxf(cooldown, _profile.reload_seconds)
 			if anatomy.is_defeated():
 				outcome = "defeated"
 				break

@@ -186,6 +186,10 @@ func _finish_transfer() -> void:
 
 
 func _on_pickup_requested(pickup: Area2D) -> void:
+	if pickup.item.weapon != null:
+		_player.combat.equip(pickup.item.weapon)
+		pickup.set_remaining(0)
+		return
 	var leftover: int = _player.inventory.add(pickup.item, pickup.count)
 	if leftover == pickup.count:
 		_player.inventory_panel.show_feedback("Bag full")

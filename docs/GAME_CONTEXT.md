@@ -15,4 +15,4 @@ Project Mycelium is an orthographic top-down 2D survival horror game set in an a
 
 ## Current prototype
 
-The bunker contains one predator, Specimen 01. Survival and escape remain the focus. Combat Alpha C0.01 adds an experimental pulse attack with anatomy-specific effects and a session bestiary. Autonomous survivors, evolution, inventory, crafting, infection, dialogue, and cure progression remain future work.
+The bunker contains one predator, Specimen 01. Survival and escape remain the focus. Combat Alpha C0.01 adds targeted attacks with anatomy-specific effects and a session bestiary. The player starts unarmed and can find a silenced pistol with scarce rounds in the Security Office. Autonomous survivors, evolution, inventory, crafting, infection, dialogue, and cure progression remain future work.

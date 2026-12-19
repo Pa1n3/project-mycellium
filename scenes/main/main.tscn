@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/item_pickup.tscn" id="8"]
 [ext_resource type="Resource" path="res://resources/items/battery.tres" id="9"]
 [ext_resource type="Resource" path="res://resources/items/medkit.tres" id="10"]
+[ext_resource type="Resource" path="res://resources/items/pistol.tres" id="14"]
+[ext_resource type="Resource" path="res://resources/items/pistol_rounds.tres" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/objectives/breaker.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://scenes/objectives/cure_terminal.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/objectives/exit_lift.tscn" id="13"]
@@ -261,6 +263,20 @@ item = ExtResource("9")
 [node name="MedicalMedkit" parent="Pickups" instance=ExtResource("8")]
 position = Vector2(800, 1480)
 item = ExtResource("10")
+
+[node name="SecurityPistol" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(320, 380)
+item = ExtResource("14")
+
+[node name="SupplyRounds" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(540, 300)
+item = ExtResource("15")
+count = 8
+
+[node name="WorkshopRounds" parent="Pickups" instance=ExtResource("8")]
+position = Vector2(480, 1460)
+item = ExtResource("15")
+count = 8
 
 [node name="ObjectiveProps" type="Node2D" parent="."]
 

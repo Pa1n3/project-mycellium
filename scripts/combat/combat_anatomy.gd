@@ -22,7 +22,8 @@ func is_defeated() -> bool:
 	return health <= 0.0
 
 
-func apply_hit(region: Region, minute: float) -> Dictionary:
+## `weapon_multiplier` scales the injury by the weapon that landed the hit.
+func apply_hit(region: Region, minute: float, weapon_multiplier: float = 1.0) -> Dictionary:
 	if is_defeated() or not regions.has(region):
 		return {}
 	region_hits[region.id] = int(region_hits.get(region.id, 0)) + 1
@@ -31,7 +32,7 @@ func apply_hit(region: Region, minute: float) -> Dictionary:
 			"amount": region.magnitude,
 			"until": minute + region.duration_minutes,
 		}
-	var damage := minf(health, region.injury * damage_multiplier)
+	var damage := minf(health, region.injury * damage_multiplier * weapon_multiplier)
 	health -= damage
 	if is_defeated():
 		defeated.emit()
