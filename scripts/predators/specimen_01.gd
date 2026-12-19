@@ -140,12 +140,16 @@ func navigation_changed() -> void:
 	_scent_from_cell = Vector2.INF
 
 
-## Stimulus bus listener. Sounds go to `hear_noise`; its own sounds are ignored.
+## Stimulus bus listener. Sounds, weakened by walls and closed doors on the way, go to `hear_noise`; its own sounds
+## are ignored.
 func _on_stimulus(type: StringName, origin: Vector2, strength: float, source: Node) -> void:
 	if source == self:
 		return
 	if type == StimulusBus.SOUND:
-		hear_noise(origin, strength)
+		var perceived := StimulusBus.perceived_strength(get_world_2d().direct_space_state, origin, global_position,
+			strength, [get_rid()])
+		if perceived > 0.0:
+			hear_noise(origin, perceived)
 
 
 func hear_noise(origin: Vector2, radius: float) -> void:

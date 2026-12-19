@@ -138,6 +138,9 @@ func player_within_leash() -> bool:
 func _on_stimulus(type: StringName, origin: Vector2, strength: float, source: Node) -> void:
 	if source == self or type != StimulusBus.SOUND or anatomy.is_defeated():
 		return
+	# Walls and closed doors weaken the sound before the loudness and range checks.
+	strength = StimulusBus.perceived_strength(get_world_2d().direct_space_state, origin, global_position, strength,
+		[get_rid()])
 	if strength < WorldUnits.tiles(stats.loud_sound_min_tiles):
 		return
 	if global_position.distance_to(origin) > minf(strength, WorldUnits.tiles(stats.hearing_tiles)):

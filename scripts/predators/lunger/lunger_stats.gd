@@ -23,9 +23,9 @@ extends Resource
 @export_range(0.5, 20.0, 0.5) var dash_tiles: float = 4.0
 @export_range(0.05, 2.0, 0.01) var dash_seconds: float = 0.25
 @export_range(1, 6, 1) var dashes_per_combo: int = 3
-## Pause between dashes, with a visible twitch toward the next direction. 0 chains the dashes back to back: the
-## first windup is then the only tell, and each dash aims at the player's position when it starts.
-@export_range(0.0, 3.0, 0.05) var reaim_seconds: float = 0.0
+## Pause between dashes, with a visible twitch toward the next direction. 0 chains the dashes back to back, so the
+## windup is the only tell of the combo (design decision for the double dash).
+@export_range(0.0, 3.0, 0.05) var reaim_seconds: float = 0.45
 ## The aim locks this long before a windup or re-aim pause ends: the twitch then shows the final direction, and a
 ## player stepping sideways at walk speed is always clear of the line, even at point-blank range.
 @export_range(0.0, 0.4, 0.01) var aim_lock_lead_seconds: float = 0.15

@@ -1,5 +1,5 @@
 extends "res://scripts/predators/lunger/states/lunger_state.gd"
-## Pause between dashes (`reaim_seconds`, at least 0.45 s) with a visible twitch toward the new direction. It aims
+## Pause between dashes (`reaim_seconds`; skipped when it is 0) with a visible twitch toward the new direction. It aims
 ## at the player's current position, no prediction, and locks `aim_lock_lead_seconds` before the pause ends.
 
 var _index: int = 1

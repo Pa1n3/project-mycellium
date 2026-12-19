@@ -151,7 +151,8 @@ func _gating_and_power() -> void:
 	_check(not _terminal.downloading, "terminal refuses to download without power")
 	_lift.interact()
 	_check(_lift.lift_state == _lift.LiftState.IDLE, "lift refuses to come before the cure")
-	_place(_specimen, Vector2(400, 1640))
+	# Just outside the Generator door: the breaker noise reaches it through the doorway (walls muffle stimuli).
+	_place(_specimen, Vector2(240, 1640))
 	_specimen.state = _specimen.State.PATROL
 	_breaker.interact()
 	_check(_terminal.powered, "breaker powers the terminal")
